@@ -74,7 +74,7 @@ public class StatusBadge extends JComponent {
         g.drawRoundRect(0, 0, width - 1, height - 1, height, height);
 
         // Specular highlight line along upper curve
-        g.setColor(Theme.alpha(java.awt.Color.WHITE, 150));
+        g.setColor(Theme.alpha(java.awt.Color.WHITE, Theme.DARK ? 60 : 150));
         g.drawLine(height / 2, 1, Math.max(height / 2, width - height / 2), 1);
 
         int left = Theme.SPACE_2 + 2;

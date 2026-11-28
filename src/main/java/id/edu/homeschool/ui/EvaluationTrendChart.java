@@ -291,7 +291,7 @@ final class EvaluationTrendChart extends JPanel {
                 int y = TOP + (int) Math.round(chartHeight * (100 - tick) / 100.0);
                 String label = tick + "%";
                 g.drawString(label, LEFT - metrics.stringWidth(label) - 8, y + metrics.getAscent() / 2);
-                g.setColor(Theme.alpha(Theme.BORDER, 175));
+                g.setColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 70 : 175));
                 g.setStroke(new BasicStroke(1f));
                 g.drawLine(LEFT, y, width - RIGHT, y);
                 g.setColor(Theme.TEXT_MUTED);
@@ -318,7 +318,7 @@ final class EvaluationTrendChart extends JPanel {
                     java.awt.Point point = points.get(index);
                     g.setColor(Theme.GLASS_SOLID);
                     g.fillOval(point.x - 5, point.y - 5, 10, 10);
-                    g.setColor(Theme.ACCENT_DEEP);
+                    g.setColor(Theme.DARK ? Theme.ACCENT : Theme.ACCENT_DEEP);
                     g.setStroke(new BasicStroke(2f));
                     g.drawOval(point.x - 5, point.y - 5, 10, 10);
                     if (evaluations.size() <= 12) {

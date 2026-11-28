@@ -1,13 +1,16 @@
 package id.edu.homeschool.ui.design;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import javax.swing.JButton;
 
 /**
@@ -28,7 +31,7 @@ public final class GlassButton extends JButton {
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
-        setMargin(new java.awt.Insets(0, 0, 0, 0));
+        setMargin(new Insets(0, 0, 0, 0));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         addMouseListener(new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent event) { hover = true; repaint(); }
@@ -47,50 +50,68 @@ public final class GlassButton extends JButton {
 
         if (variant == Ui.Variant.PRIMARY) {
             if (!isEnabled()) {
-                Glass.paintSurface(g, 0, 0, width, height, radius, new Color(226, 232, 240),
+                Glass.paintSurface(g, 0, 0, width, height, radius,
+                        Theme.DARK ? Theme.alpha(Color.WHITE, 10) : new Color(226, 232, 240),
                         Theme.alpha(Theme.BORDER, 150), false);
             } else {
-                // Soft glow drop shadow under primary button
+                // A wide, soft accent glow lifts the primary action off the glass.
                 if (!pressed) {
-                    g.setColor(new Color(67, 56, 202, hover ? 45 : 30));
+                    g.setColor(Theme.alpha(Theme.GLOW, hover ? 90 : 60));
                     g.fillRoundRect(1, 3, width - 2, height - 2, radius, radius);
-                    g.setColor(new Color(59, 130, 246, hover ? 35 : 20));
-                    g.fillRoundRect(2, 5, width - 4, height - 4, radius, radius);
+                    g.setColor(Theme.alpha(Theme.ACCENT, hover ? 40 : 24));
+                    g.fillRoundRect(2, 6, width - 4, height - 4, radius, radius);
                 }
 
-                // Restrained blue-indigo gradient for Liquid Glass
-                Color top = pressed ? new Color(0x25, 0x63, 0xEB) : hover ? new Color(0x60, 0xA5, 0xFA) : Theme.ACCENT;
-                Color bottom = pressed ? Theme.ACCENT_PRESSED : hover ? Theme.ACCENT : Theme.ACCENT_DEEP;
-                java.awt.geom.RoundRectangle2D shape = new java.awt.geom.RoundRectangle2D.Float(0, 0, width, height, radius, radius);
+                Color top = pressed ? Theme.ACCENT_PRESSED
+                        : hover ? Theme.ACCENT_HOVER : Theme.ACCENT_TOP;
+                Color bottom = pressed ? Theme.darken(Theme.ACCENT_BOTTOM, 0.10f)
+                        : hover ? Theme.ACCENT : Theme.ACCENT_BOTTOM;
+                RoundRectangle2D shape = new RoundRectangle2D.Float(0, 0, width, height, radius, radius);
                 g.setPaint(new java.awt.GradientPaint(0, 0, top, 0, height, bottom));
                 g.fill(shape);
 
-                // Subtle outline
-                g.setColor(Theme.alpha(Color.WHITE, hover ? 110 : 80));
-                g.setStroke(new java.awt.BasicStroke(1f));
+                // Luminous rim and a specular line along the very top.
+                g.setColor(Theme.alpha(Color.WHITE, hover ? 130 : 100));
+                g.setStroke(new BasicStroke(1f));
                 g.draw(shape);
-
-                // Top specular liquid reflection line
-                g.setColor(Theme.alpha(Color.WHITE, hover ? 160 : 120));
+                g.setColor(Theme.alpha(Color.WHITE, hover ? 190 : 150));
                 g.drawLine(radius / 2, 1, width - radius / 2, 1);
             }
         } else if (variant == Ui.Variant.SECONDARY) {
-            Color body = !isEnabled() ? Theme.alpha(Color.WHITE, 120)
-                    : pressed ? new Color(0xE0, 0xE7, 0xFF) : hover ? Theme.alpha(Theme.ACCENT_SOFT, 245) : Theme.alpha(Color.WHITE, 230);
-            Color edge = !isEnabled() ? Theme.alpha(Theme.BORDER, 120)
-                    : hover ? Theme.ACCENT_BORDER : Theme.alpha(Theme.BORDER, 220);
+            Color body;
+            Color edge;
+            if (!isEnabled()) {
+                body = Theme.DARK ? Theme.alpha(Color.WHITE, 8) : Theme.alpha(Color.WHITE, 120);
+                edge = Theme.alpha(Theme.BORDER, 120);
+            } else if (pressed) {
+                body = Theme.DARK ? Theme.GLASS_STRONG : new Color(0xE0, 0xE7, 0xFF);
+                edge = Theme.ACCENT_BORDER;
+            } else if (hover) {
+                body = Theme.DARK ? Theme.GLASS_HOVER : Theme.alpha(Theme.ACCENT_SOFT, 245);
+                edge = Theme.ACCENT_BORDER;
+            } else {
+                body = Theme.DARK ? Theme.GLASS : Theme.alpha(Color.WHITE, 230);
+                edge = Theme.alpha(Theme.BORDER, 220);
+            }
             Glass.paintSurface(g, 0, 0, width, height, radius, body, edge, hover && !pressed);
         } else if (variant == Ui.Variant.DANGER) {
-            Color body = !isEnabled() ? Theme.alpha(Color.WHITE, 120)
-                    : pressed ? new Color(0xFE, 0xCD, 0xCD) : hover ? new Color(0xFE, 0xE2, 0xE2) : Theme.DANGER_SOFT;
-            Color edge = !isEnabled() ? Theme.alpha(Theme.BORDER, 120)
-                    : hover ? new Color(0xF8, 0x71, 0x71) : Theme.DANGER_BORDER;
+            Color body;
+            Color edge;
+            if (!isEnabled()) {
+                body = Theme.DARK ? Theme.alpha(Color.WHITE, 8) : Theme.alpha(Color.WHITE, 120);
+                edge = Theme.alpha(Theme.BORDER, 120);
+            } else {
+                body = pressed ? Theme.alpha(Theme.DANGER, 60)
+                        : hover ? Theme.alpha(Theme.DANGER, 42) : Theme.DANGER_SOFT;
+                edge = hover ? Theme.alpha(Theme.DANGER, 200) : Theme.DANGER_BORDER;
+            }
             Glass.paintSurface(g, 0, 0, width, height, radius, body, edge, false);
         } else {
             // Ghost and link variants stay flat so they do not compete with the primary action.
             if (hover || pressed) {
-                Color body = variant == Ui.Variant.LINK ? Theme.alpha(Theme.ACCENT_SOFT, 220)
-                        : Theme.alpha(Theme.ACCENT_SOFT, 160);
+                Color body = variant == Ui.Variant.LINK
+                        ? Theme.alpha(Theme.ACCENT, 34)
+                        : Theme.alpha(Theme.ACCENT, 22);
                 g.setColor(body);
                 g.fillRoundRect(0, 0, width, height, radius, radius);
             }
@@ -98,8 +119,8 @@ public final class GlassButton extends JButton {
 
         // A visible ring marks the control that owns the keyboard focus.
         if (isFocusable() && hasFocus()) {
-            g.setColor(Theme.alpha(Theme.FOCUS, 190));
-            g.setStroke(new java.awt.BasicStroke(2f));
+            g.setColor(Theme.alpha(Theme.FOCUS, 200));
+            g.setStroke(new BasicStroke(2f));
             g.drawRoundRect(2, 2, width - 5, height - 5, radius - 2, radius - 2);
         }
 
@@ -118,7 +139,7 @@ public final class GlassButton extends JButton {
             case PRIMARY -> Theme.TEXT_ON_ACCENT;
             case SECONDARY -> Theme.TEXT;
             case GHOST -> Theme.TEXT_MUTED;
-            case LINK -> Theme.ACCENT;
+            case LINK -> Theme.DARK ? Theme.ACCENT_LAVENDER : Theme.ACCENT;
             case DANGER -> Theme.DANGER;
         };
     }

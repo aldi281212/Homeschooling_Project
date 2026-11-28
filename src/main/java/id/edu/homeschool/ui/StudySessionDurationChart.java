@@ -302,7 +302,7 @@ final class StudySessionDurationChart extends JPanel {
                 String label = value + " m";
                 g.setColor(Theme.TEXT_MUTED);
                 g.drawString(label, LEFT - metrics.stringWidth(label) - 8, y + metrics.getAscent() / 2);
-                g.setColor(Theme.alpha(Theme.BORDER, 175));
+                g.setColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 70 : 175));
                 g.setStroke(new BasicStroke(1f));
                 g.drawLine(LEFT, y, width - RIGHT, y);
             }

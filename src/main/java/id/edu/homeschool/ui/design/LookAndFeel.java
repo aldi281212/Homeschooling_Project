@@ -64,7 +64,7 @@ public final class LookAndFeel {
             put("ToolTip.border", javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8));
 
             put("Viewport.background", Theme.GLASS_TABLE);
-            put("TableHeader.background", Theme.alpha(Theme.ACCENT_SOFT, 190));
+            put("TableHeader.background", Theme.TABLE_HEADER);
             put("TableHeader.foreground", Theme.TEXT_MUTED);
         } catch (RuntimeException ignored) {
             // A restricted environment keeps the platform defaults; the painted parts still work.

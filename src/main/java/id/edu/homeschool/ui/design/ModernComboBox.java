@@ -35,7 +35,7 @@ public class ModernComboBox<T> extends JComboBox<T> {
                     boolean selected, boolean focused) {
                 super.getListCellRendererComponent(list, value, index, selected, focused);
                 setFont(Theme.FONT_13);
-                setForeground(selected ? Theme.ACCENT_DEEP : Theme.TEXT);
+                setForeground(selected ? (Theme.DARK ? Theme.TEXT : Theme.ACCENT_DEEP) : Theme.TEXT);
                 setBackground(selected ? Theme.alpha(Theme.ACCENT, 34) : Theme.SURFACE);
                 setOpaque(selected);
                 setBorder(BorderFactory.createEmptyBorder(6, Theme.SPACE_3, 6, Theme.SPACE_3));

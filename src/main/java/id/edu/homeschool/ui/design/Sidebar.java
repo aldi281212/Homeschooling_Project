@@ -162,38 +162,39 @@ public final class Sidebar extends JPanel {
             int radius = Theme.RADIUS_SM;
 
             if (active) {
-                // Liquid glass pill surface with soft gradient
-                Color top = Theme.alpha(Theme.ACCENT_SOFT, 245);
-                Color bottom = Theme.alpha(new Color(0xE0, 0xE7, 0xFF), 245);
+                // Liquid glass pill: a tinted pane lit from above with a luminous rim.
+                Color top = Theme.DARK ? Theme.alpha(Theme.ACCENT, 72) : Theme.alpha(Theme.ACCENT_SOFT, 245);
+                Color bottom = Theme.DARK ? Theme.alpha(Theme.ACCENT_DEEP, 54) : Theme.alpha(new Color(0xE0, 0xE7, 0xFF), 245);
                 g.setPaint(new java.awt.GradientPaint(0, 0, top, 0, height, bottom));
                 g.fillRoundRect(0, 0, width, height, radius, radius);
 
                 // Subtle outline
-                g.setColor(Theme.alpha(Theme.ACCENT, 95));
+                g.setColor(Theme.DARK ? Theme.alpha(Theme.ACCENT, 150) : Theme.alpha(Theme.ACCENT, 95));
                 g.setStroke(new java.awt.BasicStroke(1f));
                 g.drawRoundRect(0, 0, width - 1, height - 1, radius, radius);
 
                 // Top specular highlight
-                g.setColor(Theme.alpha(Color.WHITE, 160));
+                g.setColor(Theme.alpha(Color.WHITE, Theme.DARK ? 70 : 160));
                 g.drawLine(radius / 2, 1, width - radius / 2, 1);
 
                 // Active vertical capsule indicator bar with glowing halo
-                g.setColor(Theme.alpha(Theme.ACCENT, 45));
+                g.setColor(Theme.alpha(Theme.ACCENT, 60));
                 g.fillRoundRect(2, (height - 20) / 2, 5, 20, 5, 5);
-                g.setColor(Theme.ACCENT);
+                g.setColor(Theme.DARK ? Theme.ACCENT_LAVENDER : Theme.ACCENT);
                 g.fillRoundRect(3, (height - 18) / 2, 3, 18, 3, 3);
             } else if (hover) {
-                g.setColor(Theme.alpha(Theme.ACCENT_SOFT, 180));
+                g.setColor(Theme.DARK ? Theme.alpha(Color.WHITE, 22) : Theme.alpha(Theme.ACCENT_SOFT, 180));
                 g.fillRoundRect(0, 0, width, height, radius, radius);
-                g.setColor(Theme.alpha(Theme.BORDER, 140));
+                g.setColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 90 : 140));
                 g.drawRoundRect(0, 0, width - 1, height - 1, radius, radius);
             }
 
             g.setFont(active ? Theme.FONT_13_BOLD : getFont());
             FontMetrics metrics = g.getFontMetrics();
             int textY = (height + metrics.getAscent() - metrics.getDescent()) / 2;
-            Color iconTone = active ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_SUBTLE;
-            Color textTone = active ? Theme.ACCENT_DEEP : hover ? Theme.TEXT : Theme.TEXT_MUTED;
+            Color iconTone = active ? (Theme.DARK ? Theme.ACCENT_LAVENDER : Theme.ACCENT)
+                    : hover ? Theme.TEXT : Theme.TEXT_SUBTLE;
+            Color textTone = active ? Theme.TEXT : hover ? Theme.TEXT : Theme.TEXT_MUTED;
             if (icon != null) icon.paint(g, Theme.SPACE_3 + 2, (height - 16) / 2, 16, iconTone);
             g.setColor(textTone);
             g.drawString(getText(), Theme.SPACE_3 + 28, textY);

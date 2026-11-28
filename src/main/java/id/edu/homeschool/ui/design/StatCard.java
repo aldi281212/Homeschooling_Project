@@ -68,7 +68,7 @@ public final class StatCard extends GlassPanel {
         addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mouseEntered(java.awt.event.MouseEvent e) {
                 hover = true;
-                setFill(Theme.GLASS_CARD);
+                setFill(Theme.GLASS_HOVER);
                 repaint();
             }
             @Override public void mouseExited(java.awt.event.MouseEvent e) {
@@ -110,16 +110,17 @@ public final class StatCard extends GlassPanel {
             int radius = Theme.RADIUS_SM;
 
             // Translucent tinted body with soft gradient
-            g.setPaint(new java.awt.GradientPaint(0, 0, Theme.alpha(tint, 32), 0, size, Theme.alpha(tint, 14)));
+            g.setPaint(new java.awt.GradientPaint(0, 0, Theme.alpha(tint, Theme.DARK ? 52 : 32),
+                    0, size, Theme.alpha(tint, Theme.DARK ? 20 : 14)));
             g.fillRoundRect(0, 0, size, size, radius, radius);
 
             // Subtle border
-            g.setColor(Theme.alpha(tint, 65));
+            g.setColor(Theme.alpha(tint, Theme.DARK ? 110 : 65));
             g.setStroke(new java.awt.BasicStroke(1f));
             g.drawRoundRect(0, 0, size - 1, size - 1, radius, radius);
 
             // Specular top highlight
-            g.setColor(Theme.alpha(Color.WHITE, 140));
+            g.setColor(Theme.alpha(Color.WHITE, Theme.DARK ? 60 : 140));
             g.drawLine(radius / 2, 1, size - radius / 2, 1);
 
             if (icon != null) icon.paint(g, (size - 16) / 2, (size - 16) / 2, 16, tint);
