@@ -1,203 +1,441 @@
-# Personal Homeschooling Learning System
+<div align="center">
 
-Aplikasi desktop Java Swing untuk menghubungkan siswa dan pengajar homeschooling melalui akun lokal dan kode undangan. Seluruh antarmuka memakai material "liquid glass": kanvas gradien biru es dan lavender, permukaan transparan berlapis, tepi rambut bercahaya, bayangan lembut, dan aksen indigo yang terkendali.
+<a id="top"></a>
 
-## Menjalankan aplikasi
+<h1>HOMESCHOOLING</h1>
+
+<h3>Organize Learning. Track Progress. Grow Together.</h3>
+
+<p><strong>Personal Homeschooling Learning System</strong> — a local-first Java Swing desktop application that connects homeschool teachers and students through accounts, invitation codes, and a shared, role-aware learning workspace.</p>
+
+<p>
+  <a href="https://openjdk.org/"><img src="https://skillicons.dev/icons?i=java&amp;theme=dark" alt="Java" width="44" height="44"></a>
+  <a href="https://www.sqlite.org/"><img src="https://skillicons.dev/icons?i=sqlite&amp;theme=dark" alt="SQLite" width="44" height="44"></a>
+  <a href="https://maven.apache.org/"><img src="https://skillicons.dev/icons?i=maven&amp;theme=dark" alt="Apache Maven" width="44" height="44"></a>
+  <a href="https://git-scm.com/"><img src="https://skillicons.dev/icons?i=git&amp;theme=dark" alt="Git" width="44" height="44"></a>
+  <a href="https://github.com/zrksyy"><img src="https://skillicons.dev/icons?i=github&amp;theme=dark" alt="GitHub" width="44" height="44"></a>
+</p>
+
+<p>
+  <a href="https://openjdk.org/"><img src="https://img.shields.io/badge/Java-21-007396?logo=openjdk&amp;logoColor=white" alt="Java 21"></a>
+  <a href="https://www.sqlite.org/"><img src="https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&amp;logoColor=white" alt="Database: SQLite"></a>
+  <a href="https://maven.apache.org/"><img src="https://img.shields.io/badge/Build-Maven-8C2136?logo=apache-maven&amp;logoColor=white" alt="Build: Maven"></a>
+  <a href="https://junit.org/junit5/"><img src="https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&amp;logoColor=white" alt="Tests: JUnit 5"></a>
+  <a href="https://docs.oracle.com/javase/tutorial/uiswing/"><img src="https://img.shields.io/badge/UI-Java_Swing-6366F1" alt="UI: Java Swing"></a>
+  <a href="#limitations"><img src="https://img.shields.io/badge/Status-prototype-8B5CF6" alt="Status: prototype"></a>
+</p>
+
+<p>
+  <a href="https://github.com/zrksyy/Homeschooling_Project">Repository</a> ·
+  <a href="https://github.com/zrksyy/Homeschooling_Project/issues">Issues</a> ·
+  <a href="#contents">Contents</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#installation">Quick start</a>
+</p>
+
+</div>
+
+---
+
+<a id="contents"></a>
+
+## Contents
+
+1. [Overview](#overview)
+2. [Features](#features)
+3. [Screenshots](#screenshots)
+4. [Technology Stack](#technology-stack)
+5. [Architecture](#architecture)
+6. [Database](#database)
+7. [Installation](#installation)
+8. [Testing](#testing)
+9. [OOP Concepts](#oop-concepts)
+10. [Limitations](#limitations)
+11. [Project Information](#project-information)
+
+---
+
+<a id="overview"></a>
+
+## Overview
+
+This application is a desktop tool for planning and tracking homeschooling. A teacher creates invitation codes, a student requests a connection, and once the teacher approves it both sides work with the same student-scoped records: subjects, learning materials, study schedules, tasks, goals, and evaluations. Dashboards, progress reports, and charts are computed from persisted SQLite data rather than hard-coded lists.
+
+The interface uses a glass-inspired design system written in pure Java Swing: translucent panels, layered shadows, hairline edges, indigo accents, and a shared set of reusable components. No web server, external database, or network account is required.
+
+| At a glance | |
+| --- | --- |
+| Application type | Local desktop (Java Swing) |
+| Users | Homeschool teachers and students |
+| Persistence | SQLite — `homeschooling.db` |
+| Build | Apache Maven 3.9.16 via the included wrapper |
+| Language / runtime | Java 21 |
+| Testing | JUnit 5 (JUnit Jupiter 5.11.4) |
+| Project state | Prototype; original assignment documentation is retained |
+| License | Not specified in the repository |
+
+---
+
+<a id="features"></a>
+
+## Features
+
+### Authentication & roles
+
+| | Feature | Implementation |
+| --- | --- | --- |
+| 🔐 | Registration | Student and teacher self-registration with email validation and a 12–128 character password rule |
+| 🔑 | Login / logout | In-memory session tokens; sessions are invalidated on logout and are not persisted |
+| 👥 | Role separation | `PENGAJAR` and `SISWA` roles drive navigation and service-level authorization checks |
+| 🛡️ | Credential protection | PBKDF2-HMAC-SHA256, 210,000 iterations, 16-byte random salt, 256-bit key, constant-time comparison |
+| ✏️ | Account management | Update profile and change password from the profile page |
+
+### Teacher ↔ student connection
+
+| | Feature | Implementation |
+| --- | --- | --- |
+| 🎟️ | Invitation codes | Teachers generate a random 36-character code valid for 7 days; only its SHA-256 hash is stored |
+| 📨 | Connection requests | Students submit a code; the owning teacher sees pending requests with counts |
+| ✅ | Approval / rejection | Only the owning teacher can approve or reject; approval creates an `ACTIVE` connection |
+| 🔁 | Resubmission | Rejection keeps the invitation active so the student can request again |
+| 🚫 | Revocation | Teachers can revoke invitations or end an active connection; learning records are preserved |
+
+### Learning management
+
+| | Feature | Implementation |
+| --- | --- | --- |
+| 📚 | Subjects & materials | Subject catalog and materials with objectives, content, examples, exercises, and answer keys |
+| 📅 | Study schedule | Date, start time, duration, and notes; displayed with Indonesian day names |
+| ✔️ | Tasks | Instructions, due dates, completion status, and status history with transactional updates |
+| 🎯 | Learning goals | Teacher-set targets with target dates and achievement state |
+| 📝 | Evaluations | Scores, maximum scores, dates, and teacher feedback |
+| 🔒 | Scoped access | Ownership grants in `learning_access_grants` restrict records to the connected student; students may mark only their own tasks complete |
+
+### Analytics & progress
+
+| | Feature | Implementation |
+| --- | --- | --- |
+| 📊 | Dashboard | Counts, upcoming schedule and tasks, and a recent-activity feed derived from stored records |
+| 📈 | Progress report | Narrative summary plus per-subject task completion and goal achievement figures |
+| 📉 | Evaluation trend | Lightweight Swing line chart over dated evaluations with subject and period filters |
+| ⏱️ | Study duration | Daily or weekly totals from recorded study sessions, with empty states |
+| 🔎 | Live search | `LIKE`-based search over tasks and task history; tables refresh as the user types |
+
+---
+
+<a id="screenshots"></a>
+
+## Screenshots
+
+Captured from the running application with `tools/UiShowcase.java`; the images in `docs/images/` are real application windows, not mockups.
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/images/01-authentication.png"><img src="docs/images/01-authentication.png" alt="Login screen" width="420"></a><br>
+      <em>Authentication — sign in or register</em>
+    </td>
+    <td align="center">
+      <a href="docs/images/02-dashboard.png"><img src="docs/images/02-dashboard.png" alt="Teacher dashboard" width="420"></a><br>
+      <em>Teacher dashboard — repository-backed summary</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/images/03-learning-materials.png"><img src="docs/images/03-learning-materials.png" alt="Learning materials table" width="420"></a><br>
+      <em>Learning materials — searchable table and detail view</em>
+    </td>
+    <td align="center">
+      <a href="docs/images/04-tasks.png"><img src="docs/images/04-tasks.png" alt="Task management" width="420"></a><br>
+      <em>Task management — instructions, deadlines, and status</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/images/05-progress.png"><img src="docs/images/05-progress.png" alt="Progress report" width="420"></a><br>
+      <em>Progress — narrative and per-subject breakdown</em>
+    </td>
+    <td align="center">
+      <a href="docs/images/06-evaluation.png"><img src="docs/images/06-evaluation.png" alt="Evaluation screen" width="420"></a><br>
+      <em>Evaluations — scores, dates, and feedback</em>
+    </td>
+  </tr>
+</table>
+
+---
+
+<a id="technology-stack"></a>
+
+## Technology Stack
+
+<div align="center">
+
+<p>
+  <a href="https://openjdk.org/"><img src="https://skillicons.dev/icons?i=java&amp;theme=dark" alt="Java" width="48" height="48"></a>
+  <a href="https://maven.apache.org/"><img src="https://skillicons.dev/icons?i=maven&amp;theme=dark" alt="Apache Maven" width="48" height="48"></a>
+  <a href="https://www.sqlite.org/"><img src="https://skillicons.dev/icons?i=sqlite&amp;theme=dark" alt="SQLite" width="48" height="48"></a>
+  <a href="https://github.com/FasterXML/jackson-databind"><img src="https://img.shields.io/badge/Jackson-2.18.3-6B6560?logo=json&amp;logoColor=white" alt="Jackson 2.18.3"></a>
+  <a href="https://junit.org/junit5/"><img src="https://img.shields.io/badge/JUnit-5.11.4-25A162?logo=junit5&amp;logoColor=white" alt="JUnit 5.11.4"></a>
+  <a href="https://git-scm.com/"><img src="https://skillicons.dev/icons?i=git&amp;theme=dark" alt="Git" width="48" height="48"></a>
+</p>
+
+</div>
+
+| Technology | Verified version | Role in this project |
+| --- | --- | --- |
+| [Java](https://openjdk.org/) | 21 | Language and runtime; Swing desktop UI, `java.time`, `java.security` |
+| [Apache Maven](https://maven.apache.org/) | Wrapper 3.9.16 | Build, dependencies, test execution, and `exec:java` entry point |
+| [SQLite JDBC](https://www.sqlite.org/) | 3.49.1.0 | Embedded relational persistence in a single local database file |
+| [Jackson Databind](https://github.com/FasterXML/jackson-databind) | 2.18.3 | One-time migration of legacy JSON records into SQLite |
+| [JUnit Jupiter](https://junit.org/junit5/) | 5.11.4 | Unit, service-flow, model, repository, and UI smoke tests |
+| [Git / GitHub](https://github.com/zrksyy/Homeschooling_Project) | — | Version control and project hosting |
+
+Only the dependencies declared in `pom.xml` are listed; versions come directly from that file.
+
+---
+
+<a id="architecture"></a>
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph UI["UI layer - id.edu.homeschool.ui"]
+        A["AuthScreen, MainFrame, AppShell and page classes"]
+        D["ui.design - Theme, Glass, reusable Swing components"]
+        A --- D
+    end
+    subgraph SVC["Service layer - id.edu.homeschool.service"]
+        B["AuthService, ConnectionService, LearningWorkspaceService, LearningService"]
+    end
+    subgraph DATA["Repository layer - id.edu.homeschool.repository"]
+        C["Repository API, SqliteRepository, TaskDao, TaskProgressDao"]
+    end
+    DB[("SQLite - homeschooling.db")]
+    A --> B
+    B --> C
+    C --> DB
+```
+
+| Layer | Responsibility | Representative classes |
+| --- | --- | --- |
+| Model | Domain entities, enums, validation, and Jackson-compatible records | `UserAccount`, `Siswa`, `Pengajar`, `LearningMaterial`, `LearningTask`, `Evaluation` |
+| Repository | CRUD over SQLite with prepared statements; legacy JSON reader and migration | `Repository<T>`, `SqliteRepository<T>`, `JsonRepository<T>`, `ApplicationRepositories`, `JsonToSqliteMigrator` |
+| Service | Business rules, session handling, role and grant checks, progress calculations | `AuthService`, `SessionRegistry`, `ConnectionService`, `LearningWorkspaceService`, `DemoDataService` |
+| UI | Screens, navigation, forms, tables, and charts driven by the services | `MainFrame`, `AuthScreen`, `AppShell`, `DashboardPage`, `ProgressPage`, `EvaluationTrendChart` |
+| Design system | Shared visual tokens and reusable Swing components | `Theme`, `Glass`, `GlassPanel`, `GlassButton`, `DataTable<T>`, `FormDialog`, `AppLogo` |
+
+`Main` wires the repositories and services, seeds demo data when the stores are empty, and opens `MainFrame`. Inside an authenticated session, `AppShell` registers pages and calls `refresh()` on them through `AppShell.Refreshable` whenever the view changes.
+
+---
+
+<a id="database"></a>
+
+## Database
+
+| Aspect | Verified detail |
+| --- | --- |
+| Database name | `homeschooling.db` |
+| Default location | `<user.home>/.homeschooling-learning-system/data/` |
+| Initialization | `DatabaseManager` creates 20 tables and 13 indexes with `CREATE TABLE IF NOT EXISTS` on startup |
+| Connection settings | `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`, `journal_mode = WAL` on every connection |
+| Repository implementation | Generic `SqliteRepository<T>` with prepared statements and `INSERT … ON CONFLICT(id) DO UPDATE`; focused DAOs handle search and task history |
+| Migration | `JsonToSqliteMigrator` ("json-v1-to-sqlite") creates a `json-backup-<timestamp>/` copy, imports legacy JSON, then records completion in `app_migrations`; it is idempotent and leaves original files untouched |
+| Integrity | `CHECK` constraints on roles, statuses and actions; `UNIQUE` on email, invitation hashes and connection/grant pairs; `ON DELETE CASCADE` / `RESTRICT` foreign keys; indexes on frequently filtered columns |
+| Transaction example | `TaskProgressDao.recordCompletion()` inserts a history row and updates `tasks.completed` in one `commit()`/`rollback()` transaction |
+
+```mermaid
+erDiagram
+    ACCOUNTS ||--o{ TEACHER_INVITATIONS : "creates"
+    TEACHER_INVITATIONS ||--o{ TEACHER_CONNECTION_REQUESTS : "used by"
+    ACCOUNTS ||--o{ TEACHER_STUDENT_CONNECTIONS : "connected through"
+    ACCOUNTS ||--o{ LEARNING_ACCESS_GRANTS : "referenced by"
+    TASKS ||--o{ TASK_PROGRESS_HISTORY : "tracked by"
+    ACCOUNTS ||--o{ TASK_PROGRESS_HISTORY : "recorded by"
+
+    ACCOUNTS {
+        TEXT id PK
+        TEXT email UK
+        TEXT password_hash
+        TEXT role
+        TEXT status
+    }
+    TEACHER_INVITATIONS {
+        TEXT id PK
+        TEXT teacher_account_id FK
+        TEXT code_hash UK
+        TEXT status
+        TEXT expires_at
+    }
+    TEACHER_CONNECTION_REQUESTS {
+        TEXT id PK
+        TEXT student_account_id FK
+        TEXT teacher_account_id FK
+        TEXT invitation_id FK
+        TEXT status
+    }
+    TEACHER_STUDENT_CONNECTIONS {
+        TEXT id PK
+        TEXT student_account_id FK
+        TEXT teacher_account_id FK
+        TEXT status
+    }
+    LEARNING_ACCESS_GRANTS {
+        TEXT id PK
+        TEXT resource_type
+        TEXT resource_id
+        TEXT teacher_account_id FK
+        TEXT student_account_id FK
+    }
+    TASKS {
+        TEXT id PK
+        TEXT subject_id
+        TEXT title
+        INTEGER completed
+    }
+    TASK_PROGRESS_HISTORY {
+        TEXT id PK
+        TEXT task_id FK
+        TEXT student_account_id FK
+        TEXT action
+        TEXT recorded_at
+    }
+```
+
+The diagram shows the foreign keys that are actually declared in the schema. The older learning tables (`materials`, `study_sessions`, `tasks`, `evaluations`, `goals`) store `subject_id` and are indexed, but do not declare a SQL foreign key; subject integrity and record visibility are enforced in the service layer. Demo markers live in `demo_accounts`, `demo_resources`, `seeded_students`, and `seeded_teachers`.
+
+---
+
+<a id="installation"></a>
+
+## Installation
+
+### Prerequisites
+
+- JDK 21 (the compiler source/target level declared in `pom.xml`)
+- No separate Maven installation required: `mvnw` / `mvnw.cmd` and `.mvn/wrapper/maven-wrapper.properties` are included and download Maven 3.9.16
+- A graphical desktop environment for the Swing UI
+- Optional: NetBeans with Maven support
+
+### Build, test, and run
+
+Windows (PowerShell):
 
 ```powershell
-mvn clean test
-mvn exec:java
+.\mvnw.cmd clean test
+.\mvnw.cmd exec:java
 ```
 
-Maven Wrapper ikut disertakan, jadi tanpa instalasi Maven pun bisa memakai `./mvnw.cmd clean test` (Windows) atau `./mvnw clean test` (macOS/Linux). Jalankan perintah tersebut dengan JDK 21.
+macOS / Linux:
 
-## Akun demo
-
-Aplikasi membuat data contoh pada pemakaian pertama sehingga tidak ada layar yang kosong. Akun demo juga ditampilkan pada layar masuk:
-
-| Peran | Nama | Email | Kata sandi |
-| --- | --- | --- | --- |
-| Pengajar | Rani Puspita | `rani@demo.test` | `DemoGuru2024!` |
-| Pengajar | Bagus Wicaksono | `bagus@demo.test` | `DemoGuru2024!` |
-| Pengajar | Siti Nurhaliza | `siti@demo.test` | `DemoGuru2024!` |
-| Siswa | Dimas Ardi (SMA) | `dimas@demo.test` | `DemoSiswa2024!` |
-| Siswa | Nadia Putri (SMP) | `nadia@demo.test` | `DemoSiswa2024!` |
-| Siswa | Yusuf Maulana (SMP) | `yusuf@demo.test` | `DemoSiswa2024!` |
-| Siswa | Aulia Rahma (SD) | `aulia@demo.test` | `DemoSiswa2024!` |
-
-Pengajar Rani terhubung dengan Dimas, Nadia, dan Yusuf. Bagus terhubung dengan Aulia. Yusuf juga mengirim permintaan koneksi ke Siti dan Aulia mengirim permintaan ke Rani, sehingga halaman Permintaan siswa dan Undangan tidak kosong.
-
-### Cara membedakan Data demo dari data pengguna
-
-Metadata penanda demo disimpan dalam tabel SQLite `demo_accounts`, `demo_resources`,
-`seeded_students`, dan `seeded_teachers`. Berkas lama `demo-data.json` digunakan
-sebagai sumber satu kali saat migrasi dan tetap dipertahankan sebagai recovery copy.
-Struktur lama yang sempat digunakan:
-
-- `accounts`: daftar id akun yang dibuat oleh seeding demo.
-- `resources`: daftar id record per jenis (`subject`, `material`, `task`, `session`, `evaluation`, `goal`) yang dibuat oleh seeding demo.
-- `seededStudents` dan `seededTeachers`: akun yang kurikulum demo-nya sudah dibuat.
-
-Antarmuka memakai penanda ini untuk menampilkan pill "Data demo" pada detail materi, tugas, dan evaluasi, pill "Akun demo" pada halaman profil, dan pil "Demo" pada daftar orang terhubung. Aturan seeding:
-
-1. Akun demo hanya dibuat bila email tersebut belum terdaftar. Akun yang sudah ada tidak pernah diubah.
-2. Kurikulum demo hanya dibuat untuk siswa yang belum memiliki materi, tugas, jadwal, evaluasi, atau target. Data siswa yang sudah ada tidak pernah ditimpa.
-3. Penanda SQLite memastikan seeding tidak pernah dijalankan dua kali untuk siswa yang sama, sehingga data demo yang dihapus pengguna tidak muncul kembali.
-4. Data pengguna yang sudah ada sebelum aplikasi ini dijalankan tetap utuh dan dapat dibaca seperti semula.
-
-## Isi data demo
-
-- 7 mata pelajaran per siswa: Matematika, Bahasa Indonesia, IPA, IPS, Bahasa Inggris, PJOK, dan Seni Budaya.
-- 10 materi per siswa berisi tujuan pembelajaran, pembahasan, contoh soal, latihan, dan kunci jawaban (Matematika, Bahasa Indonesia, IPA, IPS, Bahasa Inggris, PJOK, Seni Budaya).
-- 12 tugas per siswa dengan instruksi, tenggat, dan status yang berbeda (belum selesai, selesai, dan terlambat).
-- 8 sesi jadwal pada hari dan jam yang berbeda.
-- 7 evaluasi berisi nilai, tanggal, dan umpan balik pengajar.
-- 4 target belajar beserta tanggal target dan status pencapaiannya.
-
-## Riwayat tugas dan pencarian langsung
-
-Tugas pengembangan praktikum menambahkan satu tabel transaksi dan pencarian langsung:
-
-- Tabel `task_progress_history` menyimpan setiap perubahan status tugas (`COMPLETED` atau `REOPENED`)
-  beserta waktu, catatan, dan relasi foreign key ke tabel master `tasks`.
-- `TaskProgressEntry` dan `TaskProgressAction` adalah model transaksi; `TaskProgressDao` menyimpan
-  riwayat sekaligus memperbarui `tasks.completed` dalam satu transaksi SQLite dengan `commit()`
-  dan `rollback()`. Jika pembaruan master gagal, baris riwayat ikut dibatalkan.
-- `TaskDao` menyediakan pencarian tugas dengan query `LIKE` dan `PreparedStatement`.
-  `LearningWorkspaceService.searchTasks` dan `searchTaskHistory` menjadi jalur GUI -> Service -> DAO.
-- Halaman Tugas dan halaman Riwayat tugas memiliki kolom pencarian yang langsung memuat ulang
-  tabel setiap kali pengguna mengetik. Mengosongkan kolom mengembalikan seluruh data.
-
-## Status implementasi
-
-- Login, registrasi akun siswa/pengajar, logout, validasi peran, sesi dalam memori, ubah profil, dan ubah kata sandi.
-- Kebijakan prototipe mengizinkan registrasi mandiri pengajar; belum ada verifikasi identitas atau persetujuan administrator.
-- Pengajar membuat kode undangan acak berumur tujuh hari, melihat status beserta jumlah permintaan yang menunggu, dan mencabut kode yang masih aktif. Kode hanya ditampilkan saat dibuat; file lokal menyimpan hash SHA-256 kode.
-- Kode undangan tetap aktif sampai ada permintaan yang disetujui, sehingga penolakan tidak membuang kode dan siswa dapat mengajukan ulang.
-- Siswa mengirim permintaan koneksi; pengajar menyetujui atau menolak. Relasi `ACTIVE` hanya dibuat oleh persetujuan pengajar dan dapat diakhiri kembali dari halaman Data siswa.
-- Dashboard dan laporan progres dihitung dari repository, bukan dari daftar hard-coded. Ringkasan laporan ditulis dalam bahasa Indonesia dari angka yang benar-benar tersimpan, dan daftar "Aktivitas terbaru" disusun dari jadwal, tugas, evaluasi, dan target yang sama.
-- Pengajar membuat, mengubah, dan menghapus record belajar untuk siswa yang memiliki relasi `ACTIVE`. Siswa hanya dapat melihat record yang ditautkan kepadanya dan menandai tugas miliknya selesai. Pemeriksaan dilakukan di `LearningWorkspaceService`.
-- Record baru memiliki grant kepemilikan tersendiri dalam `learning-access-grants.json`. Record lama tanpa grant tidak ditampilkan dan tidak dapat diklaim lewat pemakaian ulang ID. Tidak ada migrasi otomatis atas data lama.
-- Halaman belajar memakai satu komponen tabel generik (`DataTable<T>`) dan satu dialog formulir generik (`FormDialog`). Semua halaman memakai token visual yang sama dari paket `ui.design`.
-- Data arsip sebelum sistem akun (`students.json`, `teachers.json`, `profiles.json`) tetap dibaca dan ditampilkan sebagai arsip pada halaman Data pengajar dan Data siswa.
-
-## Modul
-
-1. Login, registrasi, dan logout (`AuthScreen`, `AuthService`).
-2. Dashboard dengan ringkasan, jadwal terdekat, tugas terdekat, dan aktivitas terbaru (`DashboardPage`).
-3. Management data siswa: daftar siswa terhubung, ringkasan belajar, detail siswa, dan akhiri koneksi (`DirectoryPage`).
-4. Informasi dan management data pengajar: daftar pengajar terhubung, materi yang dibagikan, dan detail pengajar (`DirectoryPage`).
-5. Mata pelajaran (`SubjectPage`).
-6. Jadwal belajar dengan nama hari dalam bahasa Indonesia (`SchedulePage`).
-7. Materi beserta isi lengkap: tujuan pembelajaran, pembahasan, contoh, dan latihan (`MaterialPage`, `DetailDialog`).
-8. Tugas dengan instruksi, tenggat, siswa target, dan status pengerjaan (`TaskPage`), serta riwayat perubahan statusnya (`TaskHistoryPage`).
-9. Evaluasi, nilai, dan umpan balik pengajar (`EvaluationPage`).
-10. Laporan progres dengan ringkasan naratif dan rincian per mata pelajaran (`ProgressPage`).
-11. Permintaan dan persetujuan koneksi guru-siswa (`TeacherRequestsPage`, `StudentConnectionsPage`, `InvitationsPage`).
-12. Profil, pergantian kata sandi, dan navigasi sesuai peran (`ProfilePage`, `AppShell`).
-
-## Desain antarmuka
-
-Paket `ui.design` menjadi satu-satunya sumber gaya tampilan:
-
-- `Theme` menyimpan seluruh token warna, tipografi, jarak, dan radius sudut.
-- `Glass` menggambar permukaan glass: bayangan berlapis, badan transparan, tepi rambut, dan sorotan specular.
-- `GlassPanel`, `GlassButton`, `GlassCanvas`, `GlassDialog`, dan `NavIcon` adalah komponen reusable yang dipakai bersama oleh seluruh layar.
-- `DataTable`, `FormDialog`, `DetailDialog`, `EmptyState`, `PageHeader`, `StatCard`, `Sidebar`, dan `TopBar` memastikan tabel, formulir, dialog, dan navigasi terlihat sama di semua halaman.
-
-Catatan implementasi: blur asli di balik jendela tidak dipakai karena Swing tidak menyediakan backdrop filter yang andal dan blur per frame akan memaksa seluruh jendela digambar ulang tiap gerakan mouse. Efek frosting dihasilkan dengan lapisan putih transparan, gradien halus, tepi bercahaya, dan bayangan lembut. Tidak ada animasi berjalan maupun thread render.
-
-## Teknologi dan prasyarat
-
-- JDK 21.
-- Maven 3.9+ untuk build dan menjalankan project.
-- NetBeans dengan dukungan project Maven.
-- Jackson Databind dan Java Time untuk migrasi JSON; SQLite JDBC untuk persistence; JUnit 5 untuk test.
-
-Hash kata sandi menggunakan PBKDF2-HMAC-SHA256 dari JDK, 210.000 iterasi, salt acak 16 byte, dan hasil 256 bit. Password tidak punya getter atau field plaintext. Password input pada layar dibersihkan setelah submit. Kode undangan menggunakan `SecureRandom` dan hanya hash SHA-256 yang disimpan.
-
-## Membuka di NetBeans
-
-1. Pilih **File > Open Project**.
-2. Pilih folder project yang berisi `pom.xml`.
-3. Tunggu NetBeans memuat project Maven dan dependensinya.
-4. Atur Java Platform ke JDK 21 melalui **Project Properties > Build > Compile** bila diperlukan.
-5. Jalankan project dengan `id.edu.homeschool.Main` sebagai main class.
-
-NetBeans menyediakan Maven bawaan sehingga **Tools > Options > Java > Maven** sudah dapat dipakai untuk project ini.
-
-## Penyimpanan dan migrasi
-
-Direktori default: `<user.home>/.homeschooling-learning-system/data/`.
-
-Database utama adalah `homeschooling.db`. Schema dibuat otomatis oleh `DatabaseManager`,
-dan setiap repository model memakai prepared statement SQLite. Koneksi mengaktifkan
-foreign keys, `busy_timeout`, dan WAL mode.
-
-Saat database baru dibuat dan berkas JSON lama ditemukan, `JsonToSqliteMigrator`
-membuat backup `json-backup-<timestamp>/`, membaca JSON lama, memindahkan record
-beserta ID, status, timestamp, password hash, relasi, dan grant, lalu menandai
-migrasi sebagai selesai pada tabel `app_migrations`. Migrasi adalah idempotent dan
-berkas JSON asli tidak dihapus atau dimodifikasi.
-
-File legacy seperti `students.json` tetap dipertahankan sebagai sumber recovery dan
-arsip. Record lama tanpa learning access grant tetap tidak terlihat pada workspace
-akun baru. Hapus atau restore database hanya setelah membuat backup database dan backup JSON.
-
-SQLite dan JSON tidak dienkripsi, sesi hilang ketika aplikasi ditutup, dan tidak ada
-server atau kontrol akses filesystem tambahan. Karena itu prototipe ini tidak
-memberikan jaminan keamanan multi-pengguna setara layanan server.
-
-## Struktur package
-
-```text
-src/main/java/id/edu/homeschool/
-  Main.java
-  model/       Entitas dan status domain
-  repository/  Repository<T>, SQLite, migrasi JSON, dan database infrastructure
-  service/     Autentikasi, sesi, koneksi, workspace, dan seeding demo
-  ui/          Jendela, shell aplikasi, dan halaman
-  ui/design/   Token desain dan komponen UI reusable
-src/test/java/id/edu/homeschool/
-  model/ repository/ service/ ui/ support/
-tools/         Harness manual untuk membuat tangkapan layar
+```bash
+./mvnw clean test
+./mvnw exec:java
 ```
 
-Harness tangkapan layar dijalankan manual di luar build Maven:
+If Maven 3.9+ is already installed, `mvn clean test` and `mvn exec:java` are equivalent. The configured main class is `id.edu.homeschool.Main`.
 
-```powershell
-javac -encoding UTF-8 -cp "target\classes;<jackson jars>" -d target\tools-classes tools\UiShowcase.java
-java  -cp "target\classes;target\tools-classes;<jackson jars>" UiShowcase
-```
+### NetBeans
 
-Hasilnya 22 PNG di `target/screenshots/`.
+1. Choose **File > Open Project** and select the folder containing `pom.xml`.
+2. Let NetBeans load the Maven project and its dependencies.
+3. If needed, set the Java platform to JDK 21 under **Project Properties > Build > Compile**.
+4. Run the project with `id.edu.homeschool.Main` as the main class.
 
-## Konsep OOP
+On first launch, the application creates the data directory and seeds demo content. Demo credentials are shown on the login screen. The original JSON files, if present, are backed up before migration; keep that backup when removing or restoring the database.
 
-- **Encapsulation:** `UserAccount` menyimpan atribut privat dan memvalidasi email, role, status, serta format hash melalui setter. `Evaluation` menolak nilai di luar rentang maksimum.
-- **Inheritance:** `Siswa` dan `Pengajar` mewarisi `Pengguna`; `LearningTask` dan `LearningGoal` mewarisi `LearningItem`.
-- **Polymorphism:** model tugas dan target meng-override `getStatusLabel()`; tabel belajar menggunakan label status melalui accessor bersama. Semua halaman mengimplementasikan `AppShell.Refreshable` sehingga shell dapat memuat ulang isi halaman secara polimorfis.
-- **Abstraction:** service akun, koneksi, dan workspace menerima `Repository<T>`; `JsonRepository<T>` menjadi implementasi penyimpanan. `DataTable<T>` menerima loader dan mapper sebagai fungsi sehingga tidak tahu asal datanya.
-- **Pengecekan role:** `ConnectionService` dan `LearningWorkspaceService` memperoleh akun aktif dari token sesi yang disimpan dalam `SessionRegistry`, lalu memvalidasi peran, relasi `ACTIVE`, dan grant kepemilikan sebelum perubahan.
+---
 
-## Build dan pengujian yang dilakukan
+<a id="testing"></a>
 
-- Build dan test dijalankan dengan Maven 3.9.16 (Maven Wrapper) dan JDK 21 (Temurin 21.0.12.1), command `mvnw.cmd clean test`.
-- Hasil: **86 test lulus, 0 gagal, 0 error** pada 19 kelas test.
-- Cakupan test:
-  - `AuthFlowTest` — registrasi, login, logout, akun bertahan setelah restart, email ganda, kata sandi lemah, hash kata sandi, ubah profil, ubah kata sandi, akun nonaktif.
-  - `ConnectionFlowTest` — undangan → permintaan → persetujuan, kode tetap aktif sampai disetujui, pengajuan ulang setelah penolakan, pengajar tidak dapat memproses permintaan milik pengajar lain, pembatasan peran, pencabutan relasi.
-  - `LearningWorkspaceFlowTest` — pengajar membuat materi/tugas/jadwal/evaluasi dan siswa melihatnya, siswa tidak dapat membaca data siswa lain, pengajar tanpa koneksi ditolak, edit dan hapus memperbarui tabel, mata pelajaran terpakai tidak dapat dihapus, penandaan tugas oleh siswa, target diatur pengajar, data bertahan setelah restart, laporan progres sesuai repository, record lama tanpa grant tidak terlihat.
-  - `LearningActivityTest` — aktivitas terbaru disusun dari record tersimpan, siswa target dibaca dari grant kepemilikan, siswa lain ditolak, ringkasan laporan bahasa Indonesia, ringkasan direktori mengikuti orang yang terhubung.
-  - `DemoDataServiceTest` — akun dan koneksi demo terbentuk, kurikulum lengkap dengan relasi yang valid, materi berisi tujuan dan isi, tugas berisi instruksi dan diverse status, seeding tidak diulang dan data pengguna tidak ditimpa, record demo ditandai, siswa lain tidak dapat menjangkau data siswa pertama.
-  - `AppShellSmokeTest` — semua menu terdaftar dan dapat dibuka, halaman khusus pengajar tidak muncul untuk siswa, tabel mengikuti repository, pencarian menyaring baris, direktori menampilkan orang terhubung, pergantian siswa terpilih mengganti isi tabel.
-  - `LearningPagesTest` — halaman materi menampilkan record siswa, filter kolom mempersempit tabel dan dapat dikembalikan ke semua, siswa dan pengajar melihat tugas yang sama, siswa tidak membuka halaman khusus pengajar.
-  - `AuthScreenTest` — formulir login benar-benar memanggil service dan menyerahkan sesi; kata sandi salah tidak membentuk sesi.
-  - `LiveSearchServiceTest` — pencarian LIKE berdasarkan judul, mata pelajaran, dan instruksi; kata kunci kosong mengembalikan semua data; data siswa lain tetap privat; riwayat tugas terbentuk; kegagalan pembaruan master membatalkan baris riwayat lewat rollback.
-  - `LiveSearchPageTest` — kolom pencarian halaman Tugas dan Riwayat tugas menyaring tabel saat diketik tanpa tombol cari dan kembali menampilkan semua baris saat dikosongkan.
-  - Test lama (`AuthServiceTest`, `ConnectionServiceTest`, `LearningServiceTest`, `LearningWorkspaceServiceTest`, `JsonRepositoryTest`, test model) tetap lulus tanpa perubahan.
-- Aplikasi dijalankan sungguhan lewat `id.edu.homeschool.Main` (proses berjalan normal, direktori data terbentuk) dan `tools/UiShowcase.java`; 22 tangkapan layar aktual tersimpan di `target/screenshots/`. Harness dijalankan tiga kali berturut-turut dengan data baru dan selalu menghasilkan 22 tangkapan layar tanpa galat.
+## Testing
 
-## Referensi penyimpanan password
+The suite uses **JUnit Jupiter 5.11.4** with **Maven Surefire 3.5.4**. The source defines **22 test classes and 86 `@Test` methods**.
 
-Spring Security mendokumentasikan penyimpanan password satu arah serta encoder adaptif seperti BCrypt dan PBKDF2: [Password Storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html).
+| Area | What is covered |
+| --- | --- |
+| Models | Validation, percentage calculation, polymorphic status labels, role contracts |
+| Repositories | SQLite persistence across reopen, migration markers, malformed-JSON safety, generic JSON CRUD |
+| Authentication | Registration, login/logout, hashing, duplicate email, weak passwords, disabled accounts, profile and password changes |
+| Connections | Invitation hashing and expiry, request/approval flows, rejection and resubmission, role and ownership checks |
+| Learning workspace | Teacher create/edit/delete, student visibility and grants, legacy-record isolation, progress reports, activity feed |
+| Live search | SQL `LIKE` search over tasks and history, empty-keyword behavior, rollback on failed updates, typing-driven UI filtering |
+| UI and charts | Shell menus and role-filtered pages, table refresh, trend/duration aggregation, task and goal summaries |
+
+Run the suite with `./mvnw clean test` (macOS/Linux) or `.\mvnw.cmd clean test` (Windows).
+
+Pass/fail badges and a "tests passing" claim are intentionally omitted: no JDK is available in this environment to re-run the suite, and the stored `target/surefire-reports` predate the newest live-search test classes.
+
+---
+
+<a id="oop-concepts"></a>
+
+## OOP Concepts
+
+| Concept | Implementation in this project |
+| --- | --- |
+| Encapsulation | `UserAccount` and `Pengguna` keep fields private and validate email, status, role, and password-hash format in setters; `Evaluation` validates score and maximum as a pair |
+| Inheritance | `Siswa` and `Pengajar` extend the abstract `Pengguna`; `LearningTask` and `LearningGoal` extend the abstract `LearningItem`; pages extend `LearningTablePage<T>` |
+| Polymorphism | `getRoleLabel()` is implemented differently by `Siswa` and `Pengajar`; `getStatusLabel()` differs between tasks and goals; pages implement `AppShell.Refreshable.refresh()` so the shell updates them uniformly |
+| Abstraction | Services depend on the `Repository<T>` interface (`SqliteRepository<T>` and the legacy `JsonRepository<T>` implement it); `DataTable<T>` accepts loaders and mappers without knowing where data comes from |
+
+Authorization is explicit rather than implicit: `ConnectionService` and `LearningWorkspaceService` resolve the active account from a `SessionRegistry` token and verify role, `ACTIVE` connection, and ownership grant before mutating records.
+
+---
+
+<a id="limitations"></a>
+
+## Limitations
+
+- Local desktop prototype only: no server, remote access, or cross-device synchronization.
+- Sessions live in memory and disappear when the application closes.
+- SQLite and legacy JSON files are not encrypted; there is no extra filesystem access control beyond the operating system.
+- Teacher registration is self-service; there is no identity verification or administrator approval.
+- Legacy records without a learning access grant stay invisible and are not migrated automatically.
+- The glass effect is painted with translucent layers and gradients; Swing does not provide a reliable backdrop blur.
+- No installer is provided, and a JDK 21 plus a graphical environment are required to build and run.
+- No license file is present in the repository, so reuse terms are not specified.
+- Current test pass/fail status could not be confirmed in this environment (see [Testing](#testing)).
+
+---
+
+<a id="project-information"></a>
+
+## Project Information
+
+| Item | Value |
+| --- | --- |
+| Repository | [zrksyy/Homeschooling_Project](https://github.com/zrksyy/Homeschooling_Project) |
+| Owner | [zrksyy](https://github.com/zrksyy) |
+| Primary language | Java |
+| Default branch | `main` |
+| License | Not specified |
+| Documentation | Original Indonesian notes are retained in `DOKUMENTASI_PENJELASAN_PROYEK_UTS.md`, `LAPORAN_LIVE_SEARCH_DAN_RIWAYAT_TUGAS.md`, and `UTS-CLASS-GUIDE.md` |
+| Screenshot generator | `tools/UiShowcase.java` |
+
+<details>
+<summary>GitHub activity widgets (optional, externally hosted)</summary>
+
+<div align="center">
+
+<p>
+  <a href="https://github.com/zrksyy"><img src="https://github-readme-stats.vercel.app/api?username=zrksyy&amp;show_icons=true&amp;theme=tokyonight&amp;hide_border=true" alt="GitHub statistics for zrksyy"></a>
+  <a href="https://github.com/zrksyy"><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=zrksyy&amp;layout=compact&amp;hide_border=true&amp;theme=tokyonight" alt="Most used languages by zrksyy"></a>
+  <a href="https://komarev.com/ghpvc/"><img src="https://komarev.com/ghpvc/?username=zrksyy&amp;style=flat-square&amp;color=6366f1&amp;label=Profile%20views" alt="Profile views"></a>
+</p>
+
+</div>
+
+These widgets describe GitHub account activity and language mix only — they are not application metrics. If an external service is unavailable, the links above still work.
+
+</details>
+
+---
+
+<div align="center">
+
+<p><strong>HOMESCHOOLING</strong> — Organize Learning. Track Progress. Grow Together.</p>
+
+<p><a href="#top">Back to top ↑</a></p>
+
+</div>
