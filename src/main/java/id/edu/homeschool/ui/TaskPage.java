@@ -32,6 +32,10 @@ public final class TaskPage extends LearningTablePage<LearningTask> {
                 "Belum ada tugas",
                 "Tambahkan tugas pertama agar siswa tahu apa yang perlu diselesaikan.");
         table.setColumnRenderer(4, DataTable.statusRenderer());
+        // The search box on this page runs a live LIKE query through Service -> DAO -> SQLite.
+        table.enableServerSearch(keyword -> workspace.hasScope()
+                ? workspace.learning().searchTasks(workspace.session().token(), workspace.studentId(), keyword)
+                : List.of());
         table.addFilter("Mata pelajaran", () -> Lookups.subjectNames(workspace),
                 task -> Lookups.subjectName(workspace, task.getSubjectId()));
 

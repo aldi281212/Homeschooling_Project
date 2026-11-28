@@ -147,6 +147,16 @@ public final class DatabaseManager implements AutoCloseable {
                   completed INTEGER NOT NULL DEFAULT 0,
                   instructions TEXT NOT NULL DEFAULT ''
                 );
+                CREATE TABLE IF NOT EXISTS task_progress_history (
+                  id TEXT PRIMARY KEY,
+                  task_id TEXT NOT NULL,
+                  student_account_id TEXT NOT NULL,
+                  action TEXT NOT NULL CHECK(action IN ('COMPLETED','REOPENED')),
+                  note TEXT NOT NULL DEFAULT '',
+                  recorded_at TEXT NOT NULL,
+                  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+                  FOREIGN KEY(student_account_id) REFERENCES accounts(id) ON DELETE CASCADE
+                );
                 CREATE TABLE IF NOT EXISTS goals (
                   id TEXT PRIMARY KEY,
                   title TEXT NOT NULL,
@@ -225,6 +235,8 @@ public final class DatabaseManager implements AutoCloseable {
                 CREATE INDEX IF NOT EXISTS idx_sessions_student ON study_sessions(student_id);
                 CREATE INDEX IF NOT EXISTS idx_sessions_subject ON study_sessions(subject_id);
                 CREATE INDEX IF NOT EXISTS idx_tasks_subject ON tasks(subject_id);
+                CREATE INDEX IF NOT EXISTS idx_task_history_task ON task_progress_history(task_id);
+                CREATE INDEX IF NOT EXISTS idx_task_history_student ON task_progress_history(student_account_id,recorded_at);
                 CREATE INDEX IF NOT EXISTS idx_evaluations_subject ON evaluations(subject_id);
                 CREATE INDEX IF NOT EXISTS idx_requests_teacher_status ON teacher_connection_requests(teacher_account_id,status);
                 CREATE INDEX IF NOT EXISTS idx_requests_student ON teacher_connection_requests(student_account_id);

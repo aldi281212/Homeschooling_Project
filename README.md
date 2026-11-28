@@ -54,6 +54,20 @@ Antarmuka memakai penanda ini untuk menampilkan pill "Data demo" pada detail mat
 - 7 evaluasi berisi nilai, tanggal, dan umpan balik pengajar.
 - 4 target belajar beserta tanggal target dan status pencapaiannya.
 
+## Riwayat tugas dan pencarian langsung
+
+Tugas pengembangan praktikum menambahkan satu tabel transaksi dan pencarian langsung:
+
+- Tabel `task_progress_history` menyimpan setiap perubahan status tugas (`COMPLETED` atau `REOPENED`)
+  beserta waktu, catatan, dan relasi foreign key ke tabel master `tasks`.
+- `TaskProgressEntry` dan `TaskProgressAction` adalah model transaksi; `TaskProgressDao` menyimpan
+  riwayat sekaligus memperbarui `tasks.completed` dalam satu transaksi SQLite dengan `commit()`
+  dan `rollback()`. Jika pembaruan master gagal, baris riwayat ikut dibatalkan.
+- `TaskDao` menyediakan pencarian tugas dengan query `LIKE` dan `PreparedStatement`.
+  `LearningWorkspaceService.searchTasks` dan `searchTaskHistory` menjadi jalur GUI -> Service -> DAO.
+- Halaman Tugas dan halaman Riwayat tugas memiliki kolom pencarian yang langsung memuat ulang
+  tabel setiap kali pengguna mengetik. Mengosongkan kolom mengembalikan seluruh data.
+
 ## Status implementasi
 
 - Login, registrasi akun siswa/pengajar, logout, validasi peran, sesi dalam memori, ubah profil, dan ubah kata sandi.
@@ -76,7 +90,7 @@ Antarmuka memakai penanda ini untuk menampilkan pill "Data demo" pada detail mat
 5. Mata pelajaran (`SubjectPage`).
 6. Jadwal belajar dengan nama hari dalam bahasa Indonesia (`SchedulePage`).
 7. Materi beserta isi lengkap: tujuan pembelajaran, pembahasan, contoh, dan latihan (`MaterialPage`, `DetailDialog`).
-8. Tugas dengan instruksi, tenggat, siswa target, dan status pengerjaan (`TaskPage`).
+8. Tugas dengan instruksi, tenggat, siswa target, dan status pengerjaan (`TaskPage`), serta riwayat perubahan statusnya (`TaskHistoryPage`).
 9. Evaluasi, nilai, dan umpan balik pengajar (`EvaluationPage`).
 10. Laporan progres dengan ringkasan naratif dan rincian per mata pelajaran (`ProgressPage`).
 11. Permintaan dan persetujuan koneksi guru-siswa (`TeacherRequestsPage`, `StudentConnectionsPage`, `InvitationsPage`).
@@ -169,7 +183,7 @@ Hasilnya 22 PNG di `target/screenshots/`.
 ## Build dan pengujian yang dilakukan
 
 - Build dan test dijalankan dengan Maven 3.9.16 (Maven Wrapper) dan JDK 21 (Temurin 21.0.12.1), command `mvnw.cmd clean test`.
-- Hasil: **67 test lulus, 0 gagal, 0 error** pada 17 kelas test.
+- Hasil: **86 test lulus, 0 gagal, 0 error** pada 19 kelas test.
 - Cakupan test:
   - `AuthFlowTest` — registrasi, login, logout, akun bertahan setelah restart, email ganda, kata sandi lemah, hash kata sandi, ubah profil, ubah kata sandi, akun nonaktif.
   - `ConnectionFlowTest` — undangan → permintaan → persetujuan, kode tetap aktif sampai disetujui, pengajuan ulang setelah penolakan, pengajar tidak dapat memproses permintaan milik pengajar lain, pembatasan peran, pencabutan relasi.
@@ -179,6 +193,8 @@ Hasilnya 22 PNG di `target/screenshots/`.
   - `AppShellSmokeTest` — semua menu terdaftar dan dapat dibuka, halaman khusus pengajar tidak muncul untuk siswa, tabel mengikuti repository, pencarian menyaring baris, direktori menampilkan orang terhubung, pergantian siswa terpilih mengganti isi tabel.
   - `LearningPagesTest` — halaman materi menampilkan record siswa, filter kolom mempersempit tabel dan dapat dikembalikan ke semua, siswa dan pengajar melihat tugas yang sama, siswa tidak membuka halaman khusus pengajar.
   - `AuthScreenTest` — formulir login benar-benar memanggil service dan menyerahkan sesi; kata sandi salah tidak membentuk sesi.
+  - `LiveSearchServiceTest` — pencarian LIKE berdasarkan judul, mata pelajaran, dan instruksi; kata kunci kosong mengembalikan semua data; data siswa lain tetap privat; riwayat tugas terbentuk; kegagalan pembaruan master membatalkan baris riwayat lewat rollback.
+  - `LiveSearchPageTest` — kolom pencarian halaman Tugas dan Riwayat tugas menyaring tabel saat diketik tanpa tombol cari dan kembali menampilkan semua baris saat dikosongkan.
   - Test lama (`AuthServiceTest`, `ConnectionServiceTest`, `LearningServiceTest`, `LearningWorkspaceServiceTest`, `JsonRepositoryTest`, test model) tetap lulus tanpa perubahan.
 - Aplikasi dijalankan sungguhan lewat `id.edu.homeschool.Main` (proses berjalan normal, direktori data terbentuk) dan `tools/UiShowcase.java`; 22 tangkapan layar aktual tersimpan di `target/screenshots/`. Harness dijalankan tiga kali berturut-turut dengan data baru dan selalu menghasilkan 22 tangkapan layar tanpa galat.
 

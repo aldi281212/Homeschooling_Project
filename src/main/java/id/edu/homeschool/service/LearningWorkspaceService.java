@@ -8,6 +8,7 @@ import id.edu.homeschool.model.LearningMaterial;
 import id.edu.homeschool.model.LearningTask;
 import id.edu.homeschool.model.StudySession;
 import id.edu.homeschool.model.Subject;
+import id.edu.homeschool.model.TaskProgressEntry;
 import id.edu.homeschool.model.UserAccount;
 import id.edu.homeschool.repository.ApplicationRepositories;
 import id.edu.homeschool.repository.Repository;
@@ -70,6 +71,34 @@ public final class LearningWorkspaceService {
         return list(token, studentId, TYPE_GOAL, repos.goals()::findAll, LearningGoal::getId);
     }
 
+    /**
+     * Live search for the task table. An empty keyword returns the same rows as
+     * {@link #tasks(String, String)}, so clearing the search field restores the whole list.
+     */
+    public List<LearningTask> searchTasks(String token, String studentId, String keyword) {
+        if (keyword == null || keyword.isBlank()) return tasks(token, studentId);
+        UserAccount actor = requireStudentScope(token, studentId);
+        String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
+        return repos.taskSearch().searchForStudent(studentId, teacherFilter, keyword);
+    }
+
+    /** History rows of one student, newest first. */
+    public List<TaskProgressEntry> taskHistory(String token, String studentId) {
+        UserAccount actor = requireStudentScope(token, studentId);
+        String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
+        return repos.taskProgress().findByStudent(studentId, teacherFilter);
+    }
+
+    /**
+     * Live search over the task progress history. SQLite performs the LIKE query inside the DAO;
+     * the service only checks that the active account may read the student's data.
+     */
+    public List<TaskProgressEntry> searchTaskHistory(String token, String studentId, String keyword) {
+        UserAccount actor = requireStudentScope(token, studentId);
+        String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
+        return repos.taskProgress().searchByStudent(studentId, teacherFilter, keyword);
+    }
+
     public Subject saveSubject(String token, String studentId, Subject value) {
         return save(token, studentId, TYPE_SUBJECT, value.getId(), repos.subjects()::save, repos.subjects(), value);
     }
@@ -104,8 +133,9 @@ public final class LearningWorkspaceService {
                 .filter(g -> TYPE_TASK.equals(g.getResourceType()) && taskId.equals(g.getResourceId()))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Tugas tidak ditemukan."));
         if (!student.getId().equals(grant.getStudentAccountId())) throw denied();
-        task.setCompleted(completed);
-        repos.tasks().save(task);
+        // The DAO writes the history row and the task flag in one SQLite transaction.
+        repos.taskProgress().recordCompletion(task.getId(), student.getId(), completed,
+                completed ? "Siswa menandai tugas selesai." : "Siswa membuka kembali tugas.");
     }
 
     /** A teacher may only flip the achievement flag of a goal that belongs to their student. */
@@ -272,12 +302,7 @@ public final class LearningWorkspaceService {
 
     private <T> List<T> list(String token, String studentId, String type, java.util.function.Supplier<List<T>> all,
             Function<T, String> id) {
-        UserAccount actor = sessions.requireAccount(token);
-        if (actor.getRole() == AccountRole.PENGAJAR) {
-            requireTeacherForStudent(token, studentId);
-        } else if (actor.getRole() != AccountRole.SISWA || !actor.getId().equals(studentId)) {
-            throw denied();
-        }
+        UserAccount actor = requireStudentScope(token, studentId);
         List<LearningAccessGrant> grants = grants();
         return all.get().stream()
                 .filter(value -> grants.stream().anyMatch(g -> type.equals(g.getResourceType())
@@ -285,6 +310,20 @@ public final class LearningWorkspaceService {
                         && studentId.equals(g.getStudentAccountId())
                         && (actor.getRole() == AccountRole.SISWA || g.getTeacherAccountId().equals(actor.getId()))))
                 .toList();
+    }
+
+    /**
+     * Allows a student to read their own data and a teacher to read a connected student. The
+     * same guard is used by the list queries and by the live search endpoints.
+     */
+    private UserAccount requireStudentScope(String token, String studentId) {
+        UserAccount actor = sessions.requireAccount(token);
+        if (actor.getRole() == AccountRole.PENGAJAR) {
+            requireTeacherForStudent(token, studentId);
+        } else if (actor.getRole() != AccountRole.SISWA || !actor.getId().equals(studentId)) {
+            throw denied();
+        }
+        return actor;
     }
 
     private <T> T save(String token, String studentId, String type, String id, Function<T, T> writer,

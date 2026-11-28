@@ -41,11 +41,15 @@ public final class ApplicationRepositories {
     private final Repository<TeacherConnectionRequest> connectionRequests;
     private final Repository<TeacherStudentConnection> connections;
     private final Repository<LearningAccessGrant> learningAccessGrants;
+    private final TaskProgressDao taskProgress;
+    private final TaskDao taskSearch;
 
     public ApplicationRepositories(Path dataDirectory) {
         this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
         database = new DatabaseManager(this.dataDirectory);
         demoMarkers = new DemoMarkerStore(database);
+        taskProgress = new TaskProgressDao(database);
+        taskSearch = new TaskDao(database);
         profile = profileRepository();
         students = studentRepository();
         teachers = teacherRepository();
@@ -83,6 +87,8 @@ public final class ApplicationRepositories {
     public Repository<TeacherConnectionRequest> connectionRequests() { return connectionRequests; }
     public Repository<TeacherStudentConnection> connections() { return connections; }
     public Repository<LearningAccessGrant> learningAccessGrants() { return learningAccessGrants; }
+    public TaskProgressDao taskProgress() { return taskProgress; }
+    public TaskDao taskSearch() { return taskSearch; }
 
     private Repository<StudentProfile> profileRepository() {
         return new SqliteRepository<>(database, "profile",

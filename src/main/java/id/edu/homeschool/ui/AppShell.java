@@ -30,6 +30,7 @@ public final class AppShell extends JPanel {
     private static final String SCHEDULE = "schedule";
     private static final String MATERIALS = "materials";
     private static final String TASKS = "tasks";
+    private static final String HISTORY = "history";
     private static final String GOALS = "goals";
     private static final String EVALUATIONS = "evaluations";
     private static final String PROGRESS = "progress";
@@ -93,6 +94,7 @@ public final class AppShell extends JPanel {
         register(SCHEDULE, new SchedulePage(workspace));
         register(MATERIALS, new MaterialPage(workspace));
         register(TASKS, new TaskPage(workspace));
+        register(HISTORY, new TaskHistoryPage(workspace));
         register(GOALS, new GoalPage(workspace));
         register(EVALUATIONS, new EvaluationPage(workspace));
         register(PROGRESS, new ProgressPage(workspace));
@@ -113,6 +115,7 @@ public final class AppShell extends JPanel {
         sidebar.addItem(SCHEDULE, "Jadwal belajar", NavIcon.SCHEDULE, () -> show(SCHEDULE));
         sidebar.addItem(MATERIALS, "Materi", NavIcon.MATERIAL, () -> show(MATERIALS));
         sidebar.addItem(TASKS, "Tugas", NavIcon.TASK, () -> show(TASKS));
+        sidebar.addItem(HISTORY, "Riwayat tugas", NavIcon.EVALUATION, () -> show(HISTORY));
         sidebar.addItem(GOALS, "Target belajar", NavIcon.GOAL, () -> show(GOALS));
         sidebar.addItem(EVALUATIONS, "Evaluasi", NavIcon.EVALUATION, () -> show(EVALUATIONS));
         sidebar.addItem(PROGRESS, "Laporan progres", NavIcon.PROGRESS, () -> show(PROGRESS));

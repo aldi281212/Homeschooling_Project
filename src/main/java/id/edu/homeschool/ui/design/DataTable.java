@@ -44,6 +44,7 @@ public final class DataTable<T> extends JPanel {
     private final Supplier<List<T>> loader;
     private final Function<T, Object[]> mapper;
     private final Map<String, Filter> filterMap = new LinkedHashMap<>();
+    private Function<String, List<T>> serverSearch;
     private List<T> items = List.of();
     private List<T> visible = List.of();
     private String loadError;
@@ -138,9 +139,9 @@ public final class DataTable<T> extends JPanel {
         holder.setOpaque(false);
 
         search.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent event) { applyFilter(); }
-            @Override public void removeUpdate(DocumentEvent event) { applyFilter(); }
-            @Override public void changedUpdate(DocumentEvent event) { applyFilter(); }
+            @Override public void insertUpdate(DocumentEvent event) { searchChanged(); }
+            @Override public void removeUpdate(DocumentEvent event) { searchChanged(); }
+            @Override public void changedUpdate(DocumentEvent event) { searchChanged(); }
         });
 
         add(toolbar, BorderLayout.NORTH);
@@ -197,14 +198,34 @@ public final class DataTable<T> extends JPanel {
     }
 
     /**
+     * Uses the search field as a live database query instead of a client-side row filter.
+     * The callback is invoked on every keystroke with the current keyword; returning all rows
+     * for an empty keyword is the implementation's responsibility, so clearing the field
+     * restores the complete list. Existing pages that do not call this method keep the
+     * in-memory filter they already had.
+     */
+    public DataTable<T> enableServerSearch(Function<String, List<T>> searchLoader) {
+        this.serverSearch = java.util.Objects.requireNonNull(searchLoader);
+        refresh();
+        return this;
+    }
+
+    /** Runs an immediate server query after a keystroke, or the old in-memory filter. */
+    private void searchChanged() {
+        if (serverSearch != null) refresh();
+        else applyFilter();
+    }
+
+    /**
      * Reloads the rows from the loader and reapplies the current search term and filters.
      * A failing loader never opens a modal window: the problem is shown inside the table area
      * so the page stays usable and the event thread is never blocked.
      */
     public void refresh() {
         loadError = null;
+        String keyword = search.getText().trim();
         try {
-            items = new ArrayList<>(loader.get());
+            items = new ArrayList<>(serverSearch == null ? loader.get() : serverSearch.apply(keyword));
         } catch (RuntimeException exception) {
             items = List.of();
             loadError = exception.getMessage() == null
@@ -215,7 +236,9 @@ public final class DataTable<T> extends JPanel {
     }
 
     private void applyFilter() {
-        String term = search.getText().trim().toLowerCase(Locale.ROOT);
+        String rawTerm = search.getText().trim();
+        // A server query already applied LIKE in SQLite, so only the column filters remain here.
+        String term = serverSearch == null ? rawTerm.toLowerCase(Locale.ROOT) : "";
         Map<String, String> activeFilters = new LinkedHashMap<>();
         for (Filter filter : filterMap.values()) {
             Object selected = filter.combo.getSelectedItem();
@@ -238,7 +261,7 @@ public final class DataTable<T> extends JPanel {
             visible.add(item);
             model.addRow(values);
         }
-        updateEmptyState(term);
+        updateEmptyState(rawTerm);
     }
 
     private boolean passesFilters(T item, Map<String, String> activeFilters) {
