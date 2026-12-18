@@ -99,6 +99,23 @@ public final class LearningWorkspaceService {
         return repos.taskProgress().searchByStudent(studentId, teacherFilter, keyword);
     }
 
+    /** COUNT and SUM totals for the summary bar, computed with the same filter as the history list. */
+    public id.edu.homeschool.model.TaskHistorySummary taskHistorySummary(String token, String studentId, String keyword) {
+        UserAccount actor = requireStudentScope(token, studentId);
+        String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
+        return repos.taskProgress().summaryByStudent(studentId, teacherFilter, keyword);
+    }
+
+    /**
+     * Cancels a completed task (a return). Only the student who owns the task may do it, and the DAO
+     * performs the history insert and the task update in one transaction.
+     */
+    public TaskProgressEntry voidTaskCompletion(String token, String historyId) {
+        UserAccount student = require(token, AccountRole.SISWA);
+        if (historyId == null || historyId.isBlank()) throw new IllegalArgumentException("Riwayat tidak ditemukan.");
+        return repos.taskProgress().voidCompletion(historyId, student.getId());
+    }
+
     public Subject saveSubject(String token, String studentId, Subject value) {
         return save(token, studentId, TYPE_SUBJECT, value.getId(), repos.subjects()::save, repos.subjects(), value);
     }

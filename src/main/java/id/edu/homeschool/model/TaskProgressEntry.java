@@ -17,6 +17,7 @@ public final class TaskProgressEntry {
     private Instant recordedAt = Instant.now();
     private String taskTitle = "";
     private String subjectName = "";
+    private String studentName = "";
 
     public TaskProgressEntry() { }
 
@@ -63,6 +64,16 @@ public final class TaskProgressEntry {
     /** Name of the task subject, filled by the DAO from the master subject table. */
     public String getSubjectName() { return subjectName; }
     public void setSubjectName(String value) { subjectName = value == null ? "" : value.trim(); }
+
+    /** Name of the student account, filled by the DAO from the accounts table. */
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String value) { studentName = value == null ? "" : value.trim(); }
+
+    /** True for a row that cancelled an earlier completion (a return), see {@link #VOID_NOTE_PREFIX}. */
+    public boolean isVoid() { return action == TaskProgressAction.REOPENED && note.startsWith(VOID_NOTE_PREFIX); }
+
+    /** Notes of cancelled completions start with this text, so the summary can count them with SQL. */
+    public static final String VOID_NOTE_PREFIX = "Dibatalkan";
 
     private static String requireText(String value, String label) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(label + " wajib diisi.");

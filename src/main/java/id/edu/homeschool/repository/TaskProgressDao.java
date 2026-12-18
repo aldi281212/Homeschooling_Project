@@ -1,6 +1,7 @@
 package id.edu.homeschool.repository;
 
 import id.edu.homeschool.model.TaskProgressAction;
+import id.edu.homeschool.model.TaskHistorySummary;
 import id.edu.homeschool.model.TaskProgressEntry;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -48,45 +49,64 @@ public final class TaskProgressDao {
         return query(studentAccountId, teacherAccountId, keyword);
     }
 
+    /**
+     * The FROM clause shared by the list and the summary. Every master table is an INNER JOIN, so a
+     * row is only returned when its task, subject, student account and access grant all exist, and
+     * the names shown in the table always come from those master tables instead of raw IDs.
+     */
+    private static final String FROM_HISTORY = """
+            FROM task_progress_history h
+            INNER JOIN tasks t ON t.id = h.task_id
+            INNER JOIN subjects s ON s.id = t.subject_id
+            INNER JOIN accounts a ON a.id = h.student_account_id
+            INNER JOIN learning_access_grants g
+              ON g.resource_type = 'task' AND g.resource_id = t.id
+             AND g.student_account_id = h.student_account_id
+            WHERE h.student_account_id = ?
+            """;
+
+    /** Appends the optional teacher and keyword conditions; they are bound by {@link #bindFilter}. */
+    private static String filterSql(boolean filterTeacher, boolean hasTerm) {
+        StringBuilder sql = new StringBuilder();
+        if (filterTeacher) sql.append(" AND g.teacher_account_id = ?");
+        if (hasTerm) {
+            sql.append("""
+                     AND (t.title LIKE ? ESCAPE '\\'
+                          OR s.name LIKE ? ESCAPE '\\'
+                          OR h.note LIKE ? ESCAPE '\\'
+                          OR h.action LIKE ? ESCAPE '\\'
+                          OR a.name LIKE ? ESCAPE '\\')
+                    """);
+        }
+        return sql.toString();
+    }
+
+    private static int bindFilter(PreparedStatement statement, int index, String teacherAccountId, String term)
+            throws SQLException {
+        if (teacherAccountId != null && !teacherAccountId.isBlank()) statement.setString(index++, teacherAccountId);
+        if (!term.isEmpty()) {
+            String pattern = "%" + escapeLike(term) + "%";
+            for (int position = 0; position < 5; position++) statement.setString(index++, pattern);
+        }
+        return index;
+    }
+
     private List<TaskProgressEntry> query(String studentAccountId, String teacherAccountId, String keyword) {
         if (studentAccountId == null || studentAccountId.isBlank()) {
             throw new IllegalArgumentException("Siswa wajib diisi untuk membaca riwayat tugas.");
         }
         String term = keyword == null ? "" : keyword.trim();
-        StringBuilder sql = new StringBuilder("""
-                SELECT h.id, h.task_id, h.student_account_id, h.action, h.note, h.recorded_at,
-                       t.title AS task_title, COALESCE(s.name, '') AS subject_name
-                FROM task_progress_history h
-                JOIN tasks t ON t.id = h.task_id
-                JOIN learning_access_grants g
-                  ON g.resource_type = 'task' AND g.resource_id = t.id
-                 AND g.student_account_id = h.student_account_id
-                LEFT JOIN subjects s ON s.id = t.subject_id
-                WHERE h.student_account_id = ?
-                """);
         boolean filterTeacher = teacherAccountId != null && !teacherAccountId.isBlank();
-        if (filterTeacher) {
-            sql.append(" AND g.teacher_account_id = ?");
-        }
-        if (!term.isEmpty()) {
-            sql.append("""
-                      AND (t.title LIKE ? ESCAPE '\\'
-                           OR s.name LIKE ? ESCAPE '\\'
-                           OR h.note LIKE ? ESCAPE '\\'
-                           OR h.action LIKE ? ESCAPE '\\')
-                    """);
-        }
-        sql.append(" ORDER BY h.recorded_at DESC, h.id DESC");
+        String sql = """
+                SELECT h.id, h.task_id, h.student_account_id, h.action, h.note, h.recorded_at,
+                       t.title AS task_title, s.name AS subject_name, a.name AS student_name
+                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty())
+                + " ORDER BY h.recorded_at DESC, h.id DESC";
 
         try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
-            int index = 1;
-            statement.setString(index++, studentAccountId);
-            if (filterTeacher) statement.setString(index++, teacherAccountId);
-            if (!term.isEmpty()) {
-                String pattern = "%" + escapeLike(term) + "%";
-                for (int position = 0; position < 4; position++) statement.setString(index++, pattern);
-            }
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentAccountId);
+            bindFilter(statement, 2, teacherAccountId, term);
             try (ResultSet result = statement.executeQuery()) {
                 List<TaskProgressEntry> entries = new ArrayList<>();
                 while (result.next()) entries.add(map(result));
@@ -94,6 +114,120 @@ public final class TaskProgressDao {
             }
         } catch (SQLException | RuntimeException exception) {
             throw new RepositoryException("Riwayat tugas tidak dapat dibaca dari SQLite.", exception);
+        }
+    }
+
+    /**
+     * COUNT and SUM over the same rows as {@link #query}, so the summary bar always matches the
+     * table, including the active keyword.
+     */
+    public TaskHistorySummary summaryByStudent(String studentAccountId, String teacherAccountId, String keyword) {
+        if (studentAccountId == null || studentAccountId.isBlank()) {
+            throw new IllegalArgumentException("Siswa wajib diisi untuk membaca ringkasan.");
+        }
+        String term = keyword == null ? "" : keyword.trim();
+        boolean filterTeacher = teacherAccountId != null && !teacherAccountId.isBlank();
+        String sql = """
+                SELECT COUNT(*),
+                       COALESCE(SUM(CASE WHEN h.action = 'COMPLETED' THEN 1
+                                         WHEN h.action = 'REOPENED' THEN -1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN h.action = 'REOPENED' AND h.note LIKE 'Dibatalkan%'
+                                         THEN 1 ELSE 0 END), 0)
+                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty());
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentAccountId);
+            bindFilter(statement, 2, teacherAccountId, term);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return new TaskHistorySummary(result.getInt(1), result.getInt(2), result.getInt(3));
+            }
+        } catch (SQLException | RuntimeException exception) {
+            throw new RepositoryException("Ringkasan riwayat tidak dapat dihitung di SQLite.", exception);
+        }
+    }
+
+    /**
+     * Cancels a completion (a return): inserts a REOPENED row that carries the cancellation note and
+     * sets the task back to open, in one transaction. The cancellation is only allowed for the most
+     * recent history row of a task that is still completed; any other case is rejected before a
+     * write, and a failed write is rolled back so the history and the task never disagree.
+     */
+    public TaskProgressEntry voidCompletion(String historyId, String studentAccountId) {
+        Connection connection = null;
+        try {
+            connection = database.getConnection();
+            connection.setAutoCommit(false);
+
+            String taskId;
+            long rowid;
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT h.task_id, h.action, h.rowid FROM task_progress_history h
+                    WHERE h.id = ? AND h.student_account_id = ?""")) {
+                statement.setString(1, historyId);
+                statement.setString(2, studentAccountId);
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) throw new IllegalArgumentException("Riwayat tidak ditemukan.");
+                    if (!"COMPLETED".equals(result.getString("action"))) {
+                        throw new IllegalArgumentException("Hanya riwayat penyelesaian yang dapat dibatalkan.");
+                    }
+                    taskId = result.getString("task_id");
+                    rowid = result.getLong("rowid");
+                }
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT MAX(rowid) FROM task_progress_history WHERE task_id = ?")) {
+                statement.setString(1, taskId);
+                try (ResultSet result = statement.executeQuery()) {
+                    result.next();
+                    if (result.getLong(1) != rowid) {
+                        throw new IllegalArgumentException("Sudah ada perubahan status setelah riwayat ini.");
+                    }
+                }
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT completed FROM tasks WHERE id = ?")) {
+                statement.setString(1, taskId);
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next() || result.getInt(1) != 1) {
+                        throw new IllegalArgumentException("Tugas ini sudah tidak dalam status selesai.");
+                    }
+                }
+            }
+
+            TaskProgressEntry entry = new TaskProgressEntry(taskId, studentAccountId, TaskProgressAction.REOPENED,
+                    TaskProgressEntry.VOID_NOTE_PREFIX + " oleh siswa: penyelesaian dikembalikan.", Instant.now());
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO task_progress_history(id,task_id,student_account_id,action,note,recorded_at)"
+                    + " VALUES(?,?,?,?,?,?)")) {
+                statement.setString(1, entry.getId());
+                statement.setString(2, entry.getTaskId());
+                statement.setString(3, entry.getStudentAccountId());
+                statement.setString(4, entry.getAction().name());
+                statement.setString(5, entry.getNote());
+                statement.setString(6, entry.getRecordedAt().toString());
+                statement.executeUpdate();
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE tasks SET completed = 0 WHERE id = ?")) {
+                statement.setString(1, taskId);
+                if (statement.executeUpdate() != 1) throw new SQLException("Tugas " + taskId + " tidak ditemukan.");
+            }
+
+            connection.commit();
+            return entry;
+        } catch (IllegalArgumentException exception) {
+            rollback(connection, exception);
+            throw exception;
+        } catch (SQLException | RuntimeException exception) {
+            rollback(connection, exception);
+            throw new RepositoryException("Pembatalan tidak dapat disimpan; perubahan dibatalkan.", exception);
+        } finally {
+            close(connection);
         }
     }
 
@@ -176,6 +310,7 @@ public final class TaskProgressDao {
         entry.setId(result.getString("id"));
         entry.setTaskTitle(result.getString("task_title"));
         entry.setSubjectName(result.getString("subject_name"));
+        entry.setStudentName(result.getString("student_name"));
         return entry;
     }
 
