@@ -88,7 +88,7 @@ public final class ConnectionService {
         boolean duplicateRequest = requests.findAll().stream().anyMatch(request ->
                 request.getStudentAccountId().equals(student.getId())
                 && request.getTeacherAccountId().equals(teacherId)
-                && request.getStatus() != ConnectionRequestStatus.REJECTED);
+                && request.getStatus() == ConnectionRequestStatus.PENDING);
         boolean alreadyConnected = connections.findAll().stream().anyMatch(link ->
                 link.getStudentAccountId().equals(student.getId()) && link.getTeacherAccountId().equals(teacherId)
                 && link.getStatus() == ConnectionStatus.ACTIVE);
@@ -159,10 +159,18 @@ public final class ConnectionService {
         boolean studentActive = accounts.findById(request.getStudentAccountId())
                 .filter(value -> value.getRole() == AccountRole.SISWA && value.getStatus() == AccountStatus.ACTIVE).isPresent();
         if (!studentActive) throw new IllegalStateException("Akun siswa tidak aktif sehingga koneksi tidak dapat disetujui.");
-        boolean linkExists = connections.findAll().stream().anyMatch(link ->
+        // The table allows one row per student/teacher pair, so a link that was ended earlier is
+        // reactivated instead of inserting a duplicate row (which the UNIQUE constraint rejects).
+        TeacherStudentConnection existing = connections.findAll().stream().filter(link ->
                 link.getStudentAccountId().equals(request.getStudentAccountId())
-                && link.getTeacherAccountId().equals(teacher.getId()) && link.getStatus() == ConnectionStatus.ACTIVE);
-        if (!linkExists) connections.save(new TeacherStudentConnection(request.getStudentAccountId(), teacher.getId(), clock.instant()));
+                && link.getTeacherAccountId().equals(teacher.getId())).findFirst().orElse(null);
+        if (existing == null) {
+            connections.save(new TeacherStudentConnection(request.getStudentAccountId(), teacher.getId(), clock.instant()));
+        } else if (existing.getStatus() != ConnectionStatus.ACTIVE) {
+            existing.setStatus(ConnectionStatus.ACTIVE);
+            existing.setUpdatedAt(clock.instant());
+            connections.save(existing);
+        }
         request.setStatus(ConnectionRequestStatus.APPROVED);
         request.setUpdatedAt(clock.instant());
         requests.save(request);

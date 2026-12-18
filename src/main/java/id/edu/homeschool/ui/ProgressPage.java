@@ -41,7 +41,7 @@ public final class ProgressPage extends JPanel implements AppShell.Refreshable {
         add(header, BorderLayout.NORTH);
         // The report can grow, so the whole page stays reachable with the scroll bar.
         add(Ui.scrollPage(body), BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
         refresh();
     }
 

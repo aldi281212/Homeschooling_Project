@@ -2,9 +2,8 @@ package id.edu.homeschool.ui;
 
 import id.edu.homeschool.model.LearningTask;
 import id.edu.homeschool.model.StudySession;
-import id.edu.homeschool.model.Subject;
-import id.edu.homeschool.service.AccountSummary;
 import id.edu.homeschool.service.ActivityEntry;
+import id.edu.homeschool.service.DashboardData;
 import id.edu.homeschool.service.ProgressReport;
 import id.edu.homeschool.ui.design.EmptyState;
 import id.edu.homeschool.ui.design.PageHeader;
@@ -20,7 +19,6 @@ import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
@@ -59,7 +57,7 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
         add(header, BorderLayout.NORTH);
         // The summary can grow taller than the window, so it stays reachable with the scroll bar.
         add(Ui.scrollPage(body), BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
         refresh();
     }
 
@@ -83,7 +81,9 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
             return;
         }
         try {
-            ProgressReport report = workspace.learning().progress(workspace.session().token(), workspace.studentId());
+            // One service call returns the report and every short list, so the page costs one pass over the data.
+            DashboardData data = workspace.learning().dashboard(workspace.session().token(), workspace.studentId(), 6, 6);
+            ProgressReport report = data.report();
             subjectCount.setValue(String.valueOf(report.subjectCount()));
             subjectCount.setHint(report.materialCount() + " materi");
             sessionCount.setValue(String.valueOf(report.sessionCount()));
@@ -108,12 +108,12 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
             JPanel left = new JPanel(new BorderLayout(0, Theme.SPACE_4));
             left.setBackground(Theme.CANVAS);
             left.setOpaque(false);
-            left.add(scheduleCard(), BorderLayout.NORTH);
-            left.add(taskCard(), BorderLayout.CENTER);
+            left.add(scheduleCard(data), BorderLayout.NORTH);
+            left.add(taskCard(data), BorderLayout.CENTER);
 
             ResponsiveGrid lists = new ResponsiveGrid(440, 2, Theme.SPACE_4);
             lists.add(left);
-            lists.add(activityCard());
+            lists.add(activityCard(data));
             body.add(lists, BorderLayout.CENTER);
         } catch (RuntimeException exception) {
             body.add(new EmptyState("Ringkasan tidak dapat dimuat",
@@ -143,14 +143,8 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
 
     /** The name of the student that is currently shown, or null when it is unknown. */
     private String studentName() {
-        try {
-            for (AccountSummary summary : workspace.learning().connectedStudents(workspace.session().token())) {
-                if (summary.id().equals(workspace.studentId())) return summary.name();
-            }
-        } catch (RuntimeException exception) {
-            // The scope list is not available, so the greeting keeps the generic wording.
-        }
-        return null;
+        String name = workspace.studentName();
+        return "—".equals(name) ? null : name;
     }
 
     /** The first name of an account, used for the greeting. */
@@ -168,20 +162,15 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
         return day + ", " + today.getDayOfMonth() + " " + month + " " + today.getYear();
     }
 
-    private JPanel scheduleCard() {
+    private JPanel scheduleCard(DashboardData data) {
         JPanel card = Ui.card();
         card.add(Ui.cardHeader("Jadwal terdekat", "Sesi berikutnya berdasarkan tanggal dan waktu."), BorderLayout.NORTH);
 
         scheduleModel.setRowCount(0);
-        Map<String, String> subjectNames = subjectNames();
-        LocalDate today = LocalDate.now();
-        List<StudySession> upcoming = workspace.learning().sessions(workspace.session().token(), workspace.studentId()).stream()
-                .filter(session -> !session.getDate().isBefore(today))
-                .sorted(java.util.Comparator.comparing(StudySession::getDate).thenComparing(StudySession::getStartTime))
-                .limit(6).toList();
+        List<StudySession> upcoming = data.upcomingSessions();
         for (StudySession session : upcoming) {
             scheduleModel.addRow(new Object[]{session.getDate(), session.getStartTime(),
-                    subjectNames.getOrDefault(session.getSubjectId(), "Mata pelajaran")});
+                    data.subjectNames().getOrDefault(session.getSubjectId(), "Mata pelajaran")});
         }
         JTable table = new JTable(scheduleModel);
         Ui.styleTable(table);
@@ -192,15 +181,12 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
         return card;
     }
 
-    private JPanel taskCard() {
+    private JPanel taskCard(DashboardData data) {
         JPanel card = Ui.card();
         card.add(Ui.cardHeader("Tugas terdekat", "Tugas yang belum selesai beserta tenggatnya."), BorderLayout.NORTH);
 
         taskModel.setRowCount(0);
-        List<LearningTask> pending = workspace.learning().tasks(workspace.session().token(), workspace.studentId()).stream()
-                .filter(task -> !task.isCompleted())
-                .sorted(java.util.Comparator.comparing(LearningTask::getDueDate))
-                .limit(6).toList();
+        List<LearningTask> pending = data.pendingTasks();
         for (LearningTask task : pending) {
             taskModel.addRow(new Object[]{task.getTitle(), task.getDueDate(), task.getStatusLabel()});
         }
@@ -213,13 +199,12 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
     }
 
     /** The activity feed is built from the stored records, so it always matches the data. */
-    private JPanel activityCard() {
+    private JPanel activityCard(DashboardData data) {
         JPanel card = Ui.card();
         card.add(Ui.cardHeader("Aktivitas terbaru", "Riwayat jadwal, tugas, evaluasi, dan target dari data tersimpan."),
                 BorderLayout.NORTH);
 
-        List<ActivityEntry> entries = workspace.learning()
-                .recentActivity(workspace.session().token(), workspace.studentId(), 6);
+        List<ActivityEntry> entries = data.activity();
         if (entries.isEmpty()) {
             card.add(new EmptyState("Belum ada aktivitas", "Aktivitas akan muncul setelah jadwal, tugas, atau evaluasi dicatat."),
                     BorderLayout.CENTER);
@@ -284,11 +269,4 @@ public final class DashboardPage extends JPanel implements AppShell.Refreshable 
         return text.length() <= limit ? text : text.substring(0, limit - 1) + "…";
     }
 
-    private Map<String, String> subjectNames() {
-        Map<String, String> names = new java.util.LinkedHashMap<>();
-        for (Subject subject : workspace.learning().subjects(workspace.session().token(), workspace.studentId())) {
-            names.put(subject.getId(), subject.getName());
-        }
-        return names;
-    }
 }

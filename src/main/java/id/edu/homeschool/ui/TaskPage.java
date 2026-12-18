@@ -28,7 +28,7 @@ public final class TaskPage extends LearningTablePage<LearningTask> {
                 current -> current.learning().tasks(current.session().token(), current.studentId()),
                 (current, task) -> new Object[]{task.getTitle(),
                         Lookups.subjectName(current, task.getSubjectId()),
-                        targetStudent(current, task), task.getDueDate(), task.getStatusLabel()},
+                        current.studentName(), task.getDueDate(), task.getStatusLabel()},
                 "Belum ada tugas",
                 "Tambahkan tugas pertama agar siswa tahu apa yang perlu diselesaikan.");
         table.setColumnRenderer(4, DataTable.statusRenderer());
@@ -79,19 +79,9 @@ public final class TaskPage extends LearningTablePage<LearningTask> {
                 DetailDialog.sections(
                         new DetailDialog.Section("Instruksi", selected.getInstructions()),
                         new DetailDialog.Section("Tenggat", String.valueOf(selected.getDueDate())),
-                        new DetailDialog.Section("Siswa target", targetStudent(workspace, selected)),
+                        new DetailDialog.Section("Siswa target", workspace.studentName()),
                         new DetailDialog.Section("Status", selected.getStatusLabel())),
                 badges);
-    }
-
-    /** The student that has to finish the assignment, resolved from the ownership grant. */
-    private static String targetStudent(Workspace workspace, LearningTask task) {
-        try {
-            return workspace.learning().targetStudentName(workspace.session().token(),
-                    LearningWorkspaceService.TYPE_TASK, task.getId());
-        } catch (RuntimeException exception) {
-            return "—";
-        }
     }
 
     private void toggleCompletion() {

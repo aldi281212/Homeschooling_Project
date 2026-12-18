@@ -30,17 +30,32 @@ public final class DatabaseManager implements AutoCloseable {
         return databaseFile;
     }
 
+    /**
+     * Opens a short lived connection. Only cheap, per-connection settings are applied here: the
+     * journal mode is persistent in the database file, so it is switched to WAL once while the
+     * schema is created instead of on every single query (which used to cost a file lock and a
+     * round trip for each of the hundreds of reads a page refresh performs).
+     */
     public Connection getConnection() {
+        Connection connection = null;
         try {
-            Connection connection = DriverManager.getConnection(jdbcUrl);
+            connection = DriverManager.getConnection(jdbcUrl);
             try (Statement statement = connection.createStatement()) {
                 statement.execute("PRAGMA foreign_keys = ON");
                 statement.execute("PRAGMA busy_timeout = 5000");
-                statement.execute("PRAGMA journal_mode = WAL");
+                // NORMAL is the recommended level for WAL: commits no longer fsync every time.
+                statement.execute("PRAGMA synchronous = NORMAL");
             }
             connection.setAutoCommit(true);
             return connection;
         } catch (SQLException exception) {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (SQLException ignored) {
+                    // The connection was never handed out, so a failed close needs no handling.
+                }
+            }
             throw new RepositoryException("Koneksi SQLite tidak dapat dibuka.", exception);
         }
     }
@@ -246,6 +261,8 @@ public final class DatabaseManager implements AutoCloseable {
                 CREATE INDEX IF NOT EXISTS idx_grants_student ON learning_access_grants(student_account_id);
                 """;
         try (Connection connection = getConnection(); Statement statement = connection.createStatement()) {
+            // WAL is stored in the database file, so it only has to be requested once.
+            statement.execute("PRAGMA journal_mode = WAL");
             for (String ddl : sql.split(";")) {
                 if (!ddl.strip().isEmpty()) statement.execute(ddl);
             }

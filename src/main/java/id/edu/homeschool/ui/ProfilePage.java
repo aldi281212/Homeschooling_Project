@@ -47,7 +47,7 @@ public final class ProfilePage extends JPanel implements AppShell.Refreshable {
         body.add(card, BorderLayout.NORTH);
         add(header, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
         refresh();
     }
 

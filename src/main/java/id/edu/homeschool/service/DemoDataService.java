@@ -611,7 +611,15 @@ public final class DemoDataService {
      * @param approve when true the request is approved so the connection becomes active
      */
     private void connect(String teacherEmail, String studentEmail, boolean approve) {
-        if (!auth.findByEmail(teacherEmail).isPresent() || !auth.findByEmail(studentEmail).isPresent()) return;
+        id.edu.homeschool.model.UserAccount teacherAccount = auth.findByEmail(teacherEmail).orElse(null);
+        id.edu.homeschool.model.UserAccount studentAccount = auth.findByEmail(studentEmail).orElse(null);
+        if (teacherAccount == null || studentAccount == null) return;
+        // Checked before signing in: every sign in costs a full password hash, and this method
+        // runs for every demo pair on every start of the application.
+        boolean requested = repositories.connectionRequests().findAll().stream().anyMatch(request ->
+                request.getStudentAccountId().equals(studentAccount.getId())
+                && request.getTeacherAccountId().equals(teacherAccount.getId()));
+        if (requested) return;
         UserSession teacher = login(teacherEmail, TEACHER_PASSWORD);
         UserSession student = login(studentEmail, STUDENT_PASSWORD);
         if (teacher == null || student == null) return;

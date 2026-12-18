@@ -181,24 +181,28 @@ public final class LearningWorkspaceService {
      * so the "recent activity" list always reflects the records that are really stored.
      */
     public List<ActivityEntry> recentActivity(String token, String studentId, int limit) {
+        return activity(loadStudentData(token, studentId), limit);
+    }
+
+    private static List<ActivityEntry> activity(StudentData data, int limit) {
         Map<String, String> subjectNames = new LinkedHashMap<>();
-        subjects(token, studentId).forEach(subject -> subjectNames.put(subject.getId(), subject.getName()));
+        data.subjects().forEach(subject -> subjectNames.put(subject.getId(), subject.getName()));
         List<ActivityEntry> entries = new ArrayList<>();
 
-        for (StudySession session : sessions(token, studentId)) {
+        for (StudySession session : data.sessions()) {
             entries.add(new ActivityEntry(session.getDate().atTime(session.getStartTime()), "Jadwal",
                     "Sesi " + subjectNames.getOrDefault(session.getSubjectId(), "Mata pelajaran"),
                     session.getStartTime() + " · " + session.getDurationMinutes() + " menit"
                             + (session.getNotes().isBlank() ? "" : " · " + session.getNotes()),
                     session.getDate().isBefore(LocalDate.now()) ? "Selesai" : "Terjadwal"));
         }
-        for (LearningTask task : tasks(token, studentId)) {
+        for (LearningTask task : data.tasks()) {
             entries.add(new ActivityEntry(task.getDueDate().atStartOfDay(), "Tugas", task.getTitle(),
                     subjectNames.getOrDefault(task.getSubjectId(), "Mata pelajaran")
                             + " · tenggat " + task.getDueDate(),
                     task.getStatusLabel()));
         }
-        for (Evaluation evaluation : evaluations(token, studentId)) {
+        for (Evaluation evaluation : data.evaluations()) {
             entries.add(new ActivityEntry(evaluation.getDate().atStartOfDay(), "Evaluasi",
                     "Penilaian " + subjectNames.getOrDefault(evaluation.getSubjectId(), "Mata pelajaran"),
                     String.format(java.util.Locale.ROOT, "%.1f / %.1f · %s", evaluation.getScore(),
@@ -206,7 +210,7 @@ public final class LearningWorkspaceService {
                             evaluation.getNotes().isBlank() ? "tanpa catatan" : evaluation.getNotes()),
                     String.format(java.util.Locale.ROOT, "%.0f%%", evaluation.getPercentage())));
         }
-        for (LearningGoal goal : goals(token, studentId)) {
+        for (LearningGoal goal : data.goals()) {
             entries.add(new ActivityEntry(goal.getTargetDate().atStartOfDay(), "Target", goal.getDescription(),
                     "Tanggal target " + goal.getTargetDate(), goal.getStatusLabel()));
         }
@@ -214,6 +218,34 @@ public final class LearningWorkspaceService {
         entries.sort(java.util.Comparator.comparing(ActivityEntry::when).reversed());
         int size = Math.max(1, limit);
         return entries.size() <= size ? List.copyOf(entries) : List.copyOf(entries.subList(0, size));
+    }
+
+    /**
+     * Everything the dashboard shows, read with one authorisation check and one scan of the
+     * grants instead of five separate service calls that each repeated that work.
+     */
+    public DashboardData dashboard(String token, String studentId, int listLimit, int activityLimit) {
+        StudentData data = loadStudentData(token, studentId);
+        LocalDate today = LocalDate.now();
+        List<StudySession> upcoming = data.sessions().stream()
+                .filter(session -> !session.getDate().isBefore(today))
+                .sorted(java.util.Comparator.comparing(StudySession::getDate).thenComparing(StudySession::getStartTime))
+                .limit(listLimit).toList();
+        List<LearningTask> pending = data.tasks().stream()
+                .filter(task -> !task.isCompleted())
+                .sorted(java.util.Comparator.comparing(LearningTask::getDueDate))
+                .limit(listLimit).toList();
+        Map<String, String> names = new LinkedHashMap<>();
+        data.subjects().forEach(subject -> names.put(subject.getId(), subject.getName()));
+        return new DashboardData(progress(data), upcoming, pending, activity(data, activityLimit),
+                java.util.Collections.unmodifiableMap(names));
+    }
+
+    /** Subject id to name for the pages that show a subject column; one read instead of one per row. */
+    public Map<String, String> subjectNames(String token, String studentId) {
+        Map<String, String> names = new LinkedHashMap<>();
+        subjects(token, studentId).forEach(subject -> names.put(subject.getId(), subject.getName()));
+        return java.util.Collections.unmodifiableMap(names);
     }
 
     /** The students connected to the signed-in teacher together with their learning figures. */
@@ -267,12 +299,16 @@ public final class LearningWorkspaceService {
 
     /** Builds the progress report for one student from the records the caller is allowed to see. */
     public ProgressReport progress(String token, String studentId) {
-        List<Subject> subjectList = subjects(token, studentId);
-        List<LearningTask> taskList = tasks(token, studentId);
-        List<LearningGoal> goalList = goals(token, studentId);
-        List<Evaluation> evaluationList = evaluations(token, studentId);
-        List<LearningMaterial> materialList = materials(token, studentId);
-        List<StudySession> sessionList = sessions(token, studentId);
+        return progress(loadStudentData(token, studentId));
+    }
+
+    private static ProgressReport progress(StudentData data) {
+        List<Subject> subjectList = data.subjects();
+        List<LearningTask> taskList = data.tasks();
+        List<LearningGoal> goalList = data.goals();
+        List<Evaluation> evaluationList = data.evaluations();
+        List<LearningMaterial> materialList = data.materials();
+        List<StudySession> sessionList = data.sessions();
         LocalDate today = LocalDate.now();
 
         Map<String, String> subjectNames = new LinkedHashMap<>();
@@ -303,13 +339,46 @@ public final class LearningWorkspaceService {
     private <T> List<T> list(String token, String studentId, String type, java.util.function.Supplier<List<T>> all,
             Function<T, String> id) {
         UserAccount actor = requireStudentScope(token, studentId);
+        return filterGranted(actor, studentId, type, grants(), all.get(), id);
+    }
+
+    /**
+     * Keeps the records that a grant links to the student (and, for a teacher, to that teacher).
+     * The grants are indexed once, so the cost grows with the number of records instead of with
+     * records multiplied by grants as the previous nested scan did.
+     */
+    private static <T> List<T> filterGranted(UserAccount actor, String studentId, String type,
+            List<LearningAccessGrant> grants, List<T> records, Function<T, String> id) {
+        java.util.Set<String> allowed = new java.util.HashSet<>();
+        for (LearningAccessGrant grant : grants) {
+            if (type.equals(grant.getResourceType())
+                    && studentId.equals(grant.getStudentAccountId())
+                    && (actor.getRole() == AccountRole.SISWA || grant.getTeacherAccountId().equals(actor.getId()))) {
+                allowed.add(grant.getResourceId());
+            }
+        }
+        if (allowed.isEmpty()) return List.of();
+        List<T> result = new ArrayList<>();
+        for (T value : records) {
+            if (allowed.contains(id.apply(value))) result.add(value);
+        }
+        return List.copyOf(result);
+    }
+
+    /** Every record kind of one student, read with a single authorisation check and a single grant scan. */
+    private record StudentData(List<Subject> subjects, List<LearningMaterial> materials, List<LearningTask> tasks,
+            List<StudySession> sessions, List<Evaluation> evaluations, List<LearningGoal> goals) { }
+
+    private StudentData loadStudentData(String token, String studentId) {
+        UserAccount actor = requireStudentScope(token, studentId);
         List<LearningAccessGrant> grants = grants();
-        return all.get().stream()
-                .filter(value -> grants.stream().anyMatch(g -> type.equals(g.getResourceType())
-                        && id.apply(value).equals(g.getResourceId())
-                        && studentId.equals(g.getStudentAccountId())
-                        && (actor.getRole() == AccountRole.SISWA || g.getTeacherAccountId().equals(actor.getId()))))
-                .toList();
+        return new StudentData(
+                filterGranted(actor, studentId, TYPE_SUBJECT, grants, repos.subjects().findAll(), Subject::getId),
+                filterGranted(actor, studentId, TYPE_MATERIAL, grants, repos.materials().findAll(), LearningMaterial::getId),
+                filterGranted(actor, studentId, TYPE_TASK, grants, repos.tasks().findAll(), LearningTask::getId),
+                filterGranted(actor, studentId, TYPE_SESSION, grants, repos.sessions().findAll(), StudySession::getId),
+                filterGranted(actor, studentId, TYPE_EVALUATION, grants, repos.evaluations().findAll(), Evaluation::getId),
+                filterGranted(actor, studentId, TYPE_GOAL, grants, repos.goals().findAll(), LearningGoal::getId));
     }
 
     /**
@@ -319,7 +388,7 @@ public final class LearningWorkspaceService {
     private UserAccount requireStudentScope(String token, String studentId) {
         UserAccount actor = sessions.requireAccount(token);
         if (actor.getRole() == AccountRole.PENGAJAR) {
-            requireTeacherForStudent(token, studentId);
+            requireConnectedStudent(actor, studentId);
         } else if (actor.getRole() != AccountRole.SISWA || !actor.getId().equals(studentId)) {
             throw denied();
         }
@@ -355,12 +424,17 @@ public final class LearningWorkspaceService {
 
     private UserAccount requireTeacherForStudent(String token, String studentId) {
         UserAccount teacher = require(token, AccountRole.PENGAJAR);
+        requireConnectedStudent(teacher, studentId);
+        return teacher;
+    }
+
+    /** The teacher must have an active connection with the student. */
+    private void requireConnectedStudent(UserAccount teacher, String studentId) {
         if (studentId == null || studentId.isBlank()) throw denied();
         boolean active = repos.connections().findAll().stream().anyMatch(c ->
                 c.getStatus() == id.edu.homeschool.model.ConnectionStatus.ACTIVE
                 && c.getTeacherAccountId().equals(teacher.getId()) && c.getStudentAccountId().equals(studentId));
         if (!active) throw denied();
-        return teacher;
     }
 
     private UserAccount require(String token, AccountRole role) {

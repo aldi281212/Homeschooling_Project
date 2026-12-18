@@ -59,20 +59,9 @@ public final class FormDialog {
 
         /** A multi line input used for instructions, descriptions and learning content. */
         public static Field multiline(String key, String label, String value, int rows) {
-            JTextArea area = new JTextArea(value == null ? "" : value);
-            area.setFont(Theme.FONT_13);
-            area.setForeground(Theme.TEXT);
-            area.setBackground(Theme.FIELD);
-            area.setCaretColor(Theme.ACCENT);
-            area.setSelectionColor(Theme.alpha(Theme.ACCENT, 70));
-            area.setSelectedTextColor(Theme.TEXT);
-            area.setLineWrap(true);
-            area.setWrapStyleWord(true);
-            area.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(1, 1, 1, 1, Theme.alpha(Theme.BORDER_STRONG, 190)),
-                    BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+            JTextArea area = new ModernTextArea(value == null ? "" : value);
             area.setRows(rows);
-            area.setPreferredSize(new Dimension(320, rows * 18 + 14));
+            area.setPreferredSize(new Dimension(320, rows * 18 + 20));
             return new Field(key, label, area, null, false);
         }
 

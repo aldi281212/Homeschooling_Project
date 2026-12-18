@@ -74,21 +74,12 @@ public final class EvaluationPage extends LearningTablePage<Evaluation> {
                         new DetailDialog.Section("Persentase",
                                 String.format(java.util.Locale.ROOT, "%.1f%%", selected.getPercentage())),
                         new DetailDialog.Section("Catatan pengajar", selected.getNotes()),
-                        new DetailDialog.Section("Siswa", targetStudent(workspace, selected))),
+                        new DetailDialog.Section("Siswa", workspace.studentName())),
                 badges);
     }
 
     private static String formatScore(Evaluation evaluation) {
         return String.format(java.util.Locale.ROOT, "%.1f / %.1f", evaluation.getScore(), evaluation.getMaximumScore());
-    }
-
-    private static String targetStudent(Workspace workspace, Evaluation evaluation) {
-        try {
-            return workspace.learning().targetStudentName(workspace.session().token(),
-                    LearningWorkspaceService.TYPE_EVALUATION, evaluation.getId());
-        } catch (RuntimeException exception) {
-            return "—";
-        }
     }
 
     @Override protected String entityName() { return "Evaluasi"; }

@@ -80,7 +80,7 @@ public final class DirectoryPage extends JPanel implements AppShell.Refreshable 
 
         add(header, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
         refresh();
     }
 

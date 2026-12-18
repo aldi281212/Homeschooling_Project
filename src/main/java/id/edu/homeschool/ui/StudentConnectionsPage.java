@@ -44,7 +44,7 @@ public final class StudentConnectionsPage extends JPanel implements AppShell.Ref
 
         add(header, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
     }
 
     private JPanel codeCard() {

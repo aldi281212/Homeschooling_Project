@@ -47,7 +47,7 @@ public final class InvitationsPage extends JPanel implements AppShell.Refreshabl
 
         add(header, BorderLayout.NORTH);
         add(table, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
     }
 
     private void createCode() {

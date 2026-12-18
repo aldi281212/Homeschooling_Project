@@ -330,8 +330,8 @@ public final class DataTable<T> extends JPanel {
                 String text = value == null ? "—" : value.toString();
                 Theme.StatusStyle style = Theme.statusOf(text);
                 badge.set(text, style);
-                cell.setBackground(selected ? owner.getSelectionBackground()
-                        : (row % 2 == 0 ? Theme.GLASS_TABLE : Theme.GLASS_ROW_ALT));
+                // Solid colours only: the cell is opaque, so a translucent fill would smear old pixels.
+                cell.setBackground(Ui.rowColor(row, selected, Ui.isHoverRow(owner, row)));
                 return cell;
             }
         };

@@ -45,7 +45,7 @@ public final class TaskHistoryPage extends javax.swing.JPanel implements AppShel
 
         add(header, BorderLayout.NORTH);
         add(table, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
         refresh();
     }
 

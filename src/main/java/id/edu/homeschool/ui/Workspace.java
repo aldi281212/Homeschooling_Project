@@ -26,6 +26,11 @@ public final class Workspace {
     private final List<Runnable> listeners = new ArrayList<>();
     private UserSession session;
     private String studentId;
+    /** Decides whether a page that registered with {@link #onChange(Object, Runnable)} should refresh now. */
+    private java.util.function.Predicate<Object> activeGate;
+    /** Lookup tables shared by the rows of one refresh; see {@link #invalidateLookups()}. */
+    private java.util.Map<String, String> subjectNameCache;
+    private String studentNameCache;
 
     public Workspace(AuthService auth, ConnectionService connections, LearningWorkspaceService learning, UserSession session) {
         this(auth, connections, learning, null, session);
@@ -82,6 +87,7 @@ public final class Workspace {
         String next = value == null || value.isBlank() ? null : value;
         if (Objects.equals(next, studentId)) return;
         studentId = next;
+        invalidateLookups();
         notifyListeners();
     }
 
@@ -90,11 +96,68 @@ public final class Workspace {
         AccountSummary summary = auth.currentAccount(session.token());
         session = new UserSession(session.token(), summary.id(), summary.name(), summary.email(),
                 summary.role(), summary.educationLevel());
+        invalidateLookups();
         notifyListeners();
     }
 
     public void onChange(Runnable listener) {
         listeners.add(listener);
+    }
+
+    /**
+     * Registers a page listener that only runs while the page is the one on screen. The shell
+     * refreshes a page every time it is opened, so refreshing hidden pages on each change of the
+     * selected student was pure waste (a dozen full reloads for one click on the student picker).
+     */
+    public void onChange(Object owner, Runnable listener) {
+        listeners.add(() -> {
+            java.util.function.Predicate<Object> gate = activeGate;
+            if (gate == null || gate.test(owner)) listener.run();
+        });
+    }
+
+    /** Installed by the shell: tells which page is currently visible. */
+    public void setActiveGate(java.util.function.Predicate<Object> gate) {
+        this.activeGate = gate;
+    }
+
+    /** Forgets the cached lookup tables so the next row mapping reads fresh data. */
+    public void invalidateLookups() {
+        subjectNameCache = null;
+        studentNameCache = null;
+    }
+
+    /**
+     * Subject id to name for the selected student, read once and reused by every row of a table.
+     * Reading it again for each row used to cost several queries per row.
+     */
+    public java.util.Map<String, String> subjectNames() {
+        java.util.Map<String, String> cached = subjectNameCache;
+        if (cached != null) return cached;
+        if (!hasScope()) return java.util.Map.of();
+        cached = learning.subjectNames(session.token(), studentId);
+        subjectNameCache = cached;
+        return cached;
+    }
+
+    /** The name of the student whose data is shown, or an em dash when it cannot be resolved. */
+    public String studentName() {
+        String cached = studentNameCache;
+        if (cached != null) return cached;
+        String resolved = "—";
+        if (isStudent()) {
+            resolved = session.name();
+        } else if (hasScope()) {
+            try {
+                for (AccountSummary summary : learning.connectedStudents(session.token())) {
+                    if (summary.id().equals(studentId)) { resolved = summary.name(); break; }
+                }
+            } catch (RuntimeException exception) {
+                // The name stays unknown when the list cannot be read.
+            }
+        }
+        studentNameCache = resolved;
+        return resolved;
     }
 
     public void notifyListeners() {

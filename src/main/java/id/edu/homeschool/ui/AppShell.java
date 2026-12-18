@@ -13,6 +13,7 @@ import java.awt.Dimension;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -46,8 +47,9 @@ public final class AppShell extends JPanel {
     private final Sidebar sidebar = new Sidebar();
     private final CardLayout contentLayout = new CardLayout();
     private final JPanel content = new JPanel(contentLayout);
+    /** Pages are built the first time they are opened, so signing in only pays for the dashboard. */
+    private final Map<String, Supplier<JPanel>> factories = new LinkedHashMap<>();
     private final Map<String, JPanel> pages = new LinkedHashMap<>();
-    private final Map<String, Runnable> refreshers = new LinkedHashMap<>();
     private final TopBar topBar = new TopBar();
     private final JComboBox<AccountSummary> scopeCombo = Ui.combo();
     private boolean updatingScope;
@@ -82,6 +84,8 @@ public final class AppShell extends JPanel {
         add(sidebar, BorderLayout.WEST);
         add(centre, BorderLayout.CENTER);
 
+        // Only the page that is on screen reacts to a change of the selected student.
+        workspace.setActiveGate(owner -> owner == pages.get(currentId));
         buildNavigation();
         show(DASHBOARD);
     }
@@ -89,23 +93,23 @@ public final class AppShell extends JPanel {
     /* ---------------- navigation ---------------- */
 
     private void buildNavigation() {
-        register(DASHBOARD, new DashboardPage(workspace));
-        register(SUBJECTS, new SubjectPage(workspace));
-        register(SCHEDULE, new SchedulePage(workspace));
-        register(MATERIALS, new MaterialPage(workspace));
-        register(TASKS, new TaskPage(workspace));
-        register(HISTORY, new TaskHistoryPage(workspace));
-        register(GOALS, new GoalPage(workspace));
-        register(EVALUATIONS, new EvaluationPage(workspace));
-        register(PROGRESS, new ProgressPage(workspace));
-        register(TEACHERS, new DirectoryPage(workspace, true));
-        register(STUDENTS, new DirectoryPage(workspace, false));
-        register(PROFILE, new ProfilePage(workspace));
+        register(DASHBOARD, () -> new DashboardPage(workspace));
+        register(SUBJECTS, () -> new SubjectPage(workspace));
+        register(SCHEDULE, () -> new SchedulePage(workspace));
+        register(MATERIALS, () -> new MaterialPage(workspace));
+        register(TASKS, () -> new TaskPage(workspace));
+        register(HISTORY, () -> new TaskHistoryPage(workspace));
+        register(GOALS, () -> new GoalPage(workspace));
+        register(EVALUATIONS, () -> new EvaluationPage(workspace));
+        register(PROGRESS, () -> new ProgressPage(workspace));
+        register(TEACHERS, () -> new DirectoryPage(workspace, true));
+        register(STUDENTS, () -> new DirectoryPage(workspace, false));
+        register(PROFILE, () -> new ProfilePage(workspace));
         if (workspace.isTeacher()) {
-            register(REQUESTS, new TeacherRequestsPage(workspace));
-            register(INVITATIONS, new InvitationsPage(workspace));
+            register(REQUESTS, () -> new TeacherRequestsPage(workspace));
+            register(INVITATIONS, () -> new InvitationsPage(workspace));
         } else {
-            register(CONNECTIONS, new StudentConnectionsPage(workspace));
+            register(CONNECTIONS, () -> new StudentConnectionsPage(workspace));
         }
 
         sidebar.addSection("Ringkasan");
@@ -132,27 +136,43 @@ public final class AppShell extends JPanel {
         }
     }
 
-    private void register(String id, JPanel page) {
+    private void register(String id, Supplier<JPanel> factory) {
+        factories.put(id, factory);
+    }
+
+    /** Returns the page of a navigation id and builds it on first use; null for an unknown id. */
+    private JPanel ensurePage(String id) {
+        JPanel page = pages.get(id);
+        if (page != null) return page;
+        Supplier<JPanel> factory = factories.get(id);
+        if (factory == null) return null;
+        page = factory.get();
         pages.put(id, page);
-        refreshers.put(id, () -> {
-            try {
-                if (page instanceof Refreshable refreshable) refreshable.refresh();
-            } catch (SecurityException exception) {
-                // The session ended while the page was open, so the user returns to the login.
-                onLogout.run();
-            }
-        });
         content.add(page, id);
+        return page;
     }
 
     private void show(String id) {
-        JPanel page = pages.get(id);
+        // Approving a request or ending a link changes who can be selected.
+        if (workspace.isTeacher() && (id.equals(DASHBOARD) || id.equals(REQUESTS) || id.equals(STUDENTS))) reloadScope();
+        boolean firstVisit = !pages.containsKey(id);
+        JPanel page = ensurePage(id);
         if (page == null) return;
         currentId = id;
         contentLayout.show(content, id);
         sidebar.select(id);
-        Runnable refresher = refreshers.get(id);
-        if (refresher != null) refresher.run();
+        // A page that was just built has loaded its data in its constructor.
+        if (firstVisit) return;
+        refreshPage(page);
+    }
+
+    private void refreshPage(JPanel page) {
+        try {
+            if (page instanceof Refreshable refreshable) refreshable.refresh();
+        } catch (SecurityException exception) {
+            // The session ended while the page was open, so the user returns to the login.
+            onLogout.run();
+        }
     }
 
     /** Shows a page and refreshes it; used by the shell when the account changes. */
@@ -161,7 +181,7 @@ public final class AppShell extends JPanel {
     public String currentPage() { return currentId; }
 
     /** The registered page for a navigation id; used by the interface tests. */
-    public JPanel page(String id) { return pages.get(id); }
+    public JPanel page(String id) { return ensurePage(id); }
 
     /* ---------------- top bar ---------------- */
 
@@ -183,13 +203,14 @@ public final class AppShell extends JPanel {
                 AccountSummary selected = (AccountSummary) scopeCombo.getSelectedItem();
                 workspace.setStudentId(selected == null ? null : selected.id());
             });
+            // Selecting a student must not rebuild the picker while its popup is still closing.
+            workspace.onChange(this::syncScopeSelection);
 
             JLabel caption = Ui.muted("Siswa:");
             caption.setFont(Theme.FONT_12);
             topBar.addLeft(caption);
             topBar.addLeft(scopeCombo);
             reloadScope();
-            workspace.onChange(this::reloadScope);
         } else {
             topBar.addLeft(Ui.muted("Ruang belajar siswa"));
         }
@@ -211,14 +232,25 @@ public final class AppShell extends JPanel {
     /** Rebuilds the student picker from the repository so newly approved students show up. */
     private void reloadScope() {
         if (!workspace.isTeacher()) return;
+        List<AccountSummary> students;
+        try {
+            students = workspace.learning().connectedStudents(workspace.session().token());
+        } catch (RuntimeException exception) {
+            return;
+        }
         // The workspace scope is the source of truth; the combo follows it, never the other way round.
         String wanted = workspace.studentId();
+        boolean unchanged = students.size() == scopeCombo.getItemCount();
+        for (int index = 0; unchanged && index < students.size(); index++) {
+            unchanged = students.get(index).id().equals(scopeCombo.getItemAt(index).id());
+        }
         // Rebuilding the combo fires action events, so the listener is muted while it runs.
         updatingScope = true;
         try {
-            scopeCombo.removeAllItems();
-            List<AccountSummary> students = workspace.learning().connectedStudents(workspace.session().token());
-            for (AccountSummary student : students) scopeCombo.addItem(student);
+            if (!unchanged) {
+                scopeCombo.removeAllItems();
+                for (AccountSummary student : students) scopeCombo.addItem(student);
+            }
             int restore = -1;
             if (wanted != null) {
                 for (int index = 0; index < scopeCombo.getItemCount(); index++) {
@@ -226,12 +258,28 @@ public final class AppShell extends JPanel {
                 }
             }
             if (restore < 0 && scopeCombo.getItemCount() > 0) restore = 0;
-            if (restore >= 0) scopeCombo.setSelectedIndex(restore);
+            if (restore >= 0 && scopeCombo.getSelectedIndex() != restore) scopeCombo.setSelectedIndex(restore);
         } finally {
             updatingScope = false;
         }
         AccountSummary chosen = (AccountSummary) scopeCombo.getSelectedItem();
         workspace.setStudentId(chosen == null ? null : chosen.id());
+    }
+
+    /** Moves the picker to the student of the workspace without touching its items. */
+    private void syncScopeSelection() {
+        String wanted = workspace.studentId();
+        if (wanted == null) return;
+        AccountSummary current = (AccountSummary) scopeCombo.getSelectedItem();
+        if (current != null && current.id().equals(wanted)) return;
+        updatingScope = true;
+        try {
+            for (int index = 0; index < scopeCombo.getItemCount(); index++) {
+                if (scopeCombo.getItemAt(index).id().equals(wanted)) { scopeCombo.setSelectedIndex(index); break; }
+            }
+        } finally {
+            updatingScope = false;
+        }
     }
 
     /** A page that can reload its own content. */

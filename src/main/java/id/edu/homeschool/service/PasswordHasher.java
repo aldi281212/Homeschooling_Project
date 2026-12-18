@@ -14,16 +14,9 @@ final class PasswordHasher {
     private static final int SALT_BYTES = 16;
     private static final int KEY_BITS = 256;
     private static final SecureRandom RANDOM = new SecureRandom();
-    private final String dummyHash;
+    private volatile String dummyHash;
 
-    PasswordHasher() {
-        byte[] randomPassword = new byte[32];
-        RANDOM.nextBytes(randomPassword);
-        char[] temporary = Base64.getUrlEncoder().withoutPadding().encodeToString(randomPassword).toCharArray();
-        dummyHash = hash(temporary);
-        Arrays.fill(temporary, '\0');
-        Arrays.fill(randomPassword, (byte) 0);
-    }
+    PasswordHasher() { }
 
     String hash(char[] password) {
         byte[] salt = new byte[SALT_BYTES];
@@ -48,7 +41,29 @@ final class PasswordHasher {
         }
     }
 
-    String dummyHash() { return dummyHash; }
+    /**
+     * A hash of a random password, verified when the e-mail is unknown so both outcomes take the
+     * same time. It is created on first use: computing it in the constructor added one full key
+     * derivation to every start of the application.
+     */
+    String dummyHash() {
+        String value = dummyHash;
+        if (value == null) {
+            synchronized (this) {
+                value = dummyHash;
+                if (value == null) {
+                    byte[] randomPassword = new byte[32];
+                    RANDOM.nextBytes(randomPassword);
+                    char[] temporary = Base64.getUrlEncoder().withoutPadding().encodeToString(randomPassword).toCharArray();
+                    value = hash(temporary);
+                    Arrays.fill(temporary, '\0');
+                    Arrays.fill(randomPassword, (byte) 0);
+                    dummyHash = value;
+                }
+            }
+        }
+        return value;
+    }
 
     private static byte[] derive(char[] password, byte[] salt, int iterations) {
         PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, KEY_BITS);

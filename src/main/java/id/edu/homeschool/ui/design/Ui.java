@@ -178,7 +178,9 @@ public final class Ui {
     public static JScrollPane scroll(JComponent content) {
         JScrollPane scroll = new JScrollPane(content);
         scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(Theme.GLASS_TABLE);
+        // Solid on purpose: an opaque viewport with a translucent colour leaves old pixels behind.
+        scroll.getViewport().setBackground(Theme.TABLE_BASE);
+        scroll.getViewport().setOpaque(true);
         scroll.setOpaque(false);
         scroll.getVerticalScrollBar().setUI(new ModernScrollBarUI());
         scroll.getVerticalScrollBar().setUnitIncrement(18);
@@ -195,6 +197,9 @@ public final class Ui {
         JScrollPane scroll = new JScrollPane(content);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(Theme.CANVAS);
+        // A transparent viewport must not claim to be opaque, otherwise Swing skips repainting the
+        // glass behind it and stale content stays visible after the page is rebuilt.
+        scroll.getViewport().setOpaque(false);
         scroll.setOpaque(false);
         scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUI(new ModernScrollBarUI());
@@ -220,14 +225,30 @@ public final class Ui {
 
     /* ---------- tables ---------- */
 
+    /** Solid row colours, flattened once so the renderers never paint a translucent fill. */
+    private static final Color ROW_EVEN = Theme.over(Theme.GLASS_TABLE, Theme.TABLE_BASE);
+    private static final Color ROW_ODD = Theme.over(Theme.GLASS_ROW_ALT, ROW_EVEN);
+    private static final Color ROW_HOVER_EVEN = Theme.over(Theme.ROW_HOVER, ROW_EVEN);
+    private static final Color ROW_HOVER_ODD = Theme.over(Theme.ROW_HOVER, ROW_ODD);
+    private static final Color ROW_SELECTED_SOLID = Theme.over(Theme.ROW_SELECTED, ROW_EVEN);
+    private static final Color HEADER_SOLID = Theme.over(Theme.TABLE_HEADER, Theme.TABLE_BASE);
+
+    /** The solid background of a table row; {@code hover} tints the row under the pointer. */
+    public static Color rowColor(int row, boolean selected, boolean hover) {
+        if (selected) return ROW_SELECTED_SOLID;
+        if (hover) return row % 2 == 0 ? ROW_HOVER_EVEN : ROW_HOVER_ODD;
+        return row % 2 == 0 ? ROW_EVEN : ROW_ODD;
+    }
+
     /** Applies the shared table styling: readable headers, calm rows and a soft selection. */
     public static void styleTable(JTable table) {
         table.setFont(Theme.FONT_13);
         table.setForeground(Theme.TEXT);
-        table.setBackground(Theme.GLASS_TABLE);
-        table.setSelectionBackground(Theme.ROW_SELECTED);
+        table.setOpaque(true);
+        table.setBackground(ROW_EVEN);
+        table.setSelectionBackground(ROW_SELECTED_SOLID);
         table.setSelectionForeground(Theme.TEXT);
-        table.setGridColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 120 : 210));
+        table.setGridColor(Theme.over(Theme.alpha(Theme.BORDER, Theme.DARK ? 120 : 210), ROW_EVEN));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
         table.setIntercellSpacing(new Dimension(0, 1));
@@ -237,55 +258,84 @@ public final class Ui {
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         table.setFocusable(true);
 
-        table.getTableHeader().setFont(Theme.FONT_11_BOLD);
-        table.getTableHeader().setForeground(Theme.TEXT_MUTED);
-        table.getTableHeader().setBackground(Theme.TABLE_HEADER);
-        table.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER));
-        table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setPreferredSize(new Dimension(0, 42));
+        javax.swing.table.JTableHeader header = table.getTableHeader();
+        header.setFont(Theme.FONT_11_BOLD);
+        header.setForeground(Theme.TEXT_MUTED);
+        header.setBackground(HEADER_SOLID);
+        header.setOpaque(true);
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.over(Theme.BORDER, HEADER_SOLID)));
+        header.setReorderingAllowed(false);
+        header.setPreferredSize(new Dimension(0, 42));
+        header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable owner, Object value, boolean selected,
+                    boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(owner, value, false, false, row, column);
+                setFont(Theme.FONT_11_BOLD);
+                setForeground(Theme.TEXT_MUTED);
+                setBackground(HEADER_SOLID);
+                setOpaque(true);
+                setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+                setBorder(BorderFactory.createEmptyBorder(0, Theme.SPACE_4, 0, Theme.SPACE_4));
+                return this;
+            }
+        });
 
-        // The row under the pointer is tinted so the table reads as interactive.
+        // The row under the pointer is tinted so the table reads as interactive. Only the two
+        // rows that change are repainted instead of the whole table on every mouse move.
         HoverState hover = new HoverState();
         table.addMouseMotionListener(new MouseMotionAdapter() {
             @Override public void mouseMoved(MouseEvent event) {
-                int row = table.rowAtPoint(event.getPoint());
-                if (row != hover.row) {
-                    hover.row = row;
-                    table.repaint();
-                }
+                moveHover(table, hover, table.rowAtPoint(event.getPoint()));
             }
         });
         table.addMouseListener(new MouseAdapter() {
             @Override public void mouseExited(MouseEvent event) {
-                hover.row = -1;
-                table.repaint();
+                moveHover(table, hover, -1);
             }
         });
 
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
             @Override public Component getTableCellRendererComponent(JTable owner, Object value, boolean selected,
                     boolean focused, int row, int column) {
-                super.getTableCellRendererComponent(owner, value, selected, focused, row, column);
+                super.getTableCellRendererComponent(owner, value, selected, false, row, column);
                 setFont(Theme.FONT_13);
                 setBorder(BorderFactory.createEmptyBorder(0, Theme.SPACE_4, 0, Theme.SPACE_4));
-                if (!selected) {
-                    if (row == hover.row) {
-                        setBackground(Theme.ROW_HOVER);
-                    } else {
-                        setBackground(row % 2 == 0 ? Theme.GLASS_TABLE : Theme.GLASS_ROW_ALT);
-                    }
-                    setForeground(Theme.TEXT);
-                } else {
-                    setBackground(Theme.ROW_SELECTED);
-                    setForeground(Theme.TEXT);
-                }
+                // The background is always opaque: a translucent one lets the previous text show through.
+                setOpaque(true);
+                setBackground(rowColor(row, selected, row == hover.row));
+                setForeground(Theme.TEXT);
                 setText(shorten(owner, column, getText()));
                 return this;
             }
         };
+        table.setDefaultRenderer(Object.class, renderer);
         for (int column = 0; column < table.getColumnCount(); column++) {
             table.getColumnModel().getColumn(column).setCellRenderer(renderer);
         }
+    }
+
+    private static void moveHover(JTable table, HoverState hover, int row) {
+        if (row == hover.row) return;
+        int previous = hover.row;
+        hover.row = row;
+        table.putClientProperty(HOVER_ROW, row);
+        repaintRow(table, previous);
+        repaintRow(table, row);
+    }
+
+    private static void repaintRow(JTable table, int row) {
+        if (row < 0 || row >= table.getRowCount()) return;
+        java.awt.Rectangle bounds = table.getCellRect(row, 0, true);
+        bounds.width = table.getWidth();
+        table.repaint(bounds);
+    }
+
+    /** Client property that carries the row under the pointer, so other renderers can tint it too. */
+    static final String HOVER_ROW = "homelearn.hoverRow";
+
+    /** True when the pointer is over the given row of the table. */
+    static boolean isHoverRow(JTable table, int row) {
+        return table.getClientProperty(HOVER_ROW) instanceof Integer value && value == row;
     }
 
     /** Holds the row that is currently under the pointer. */

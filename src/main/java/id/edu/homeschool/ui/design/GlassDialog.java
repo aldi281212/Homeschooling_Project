@@ -67,6 +67,7 @@ public final class GlassDialog {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setOpaque(false);
         scroll.getViewport().setBackground(Theme.CANVAS);
+        scroll.getViewport().setOpaque(false);
         scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(18);
         scroll.getVerticalScrollBar().setOpaque(false);

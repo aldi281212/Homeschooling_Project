@@ -19,35 +19,47 @@ public final class Main {
     }
 
     public static void main(String[] args) {
+        // The database, the password hashing of the demo accounts and the sample curriculum are
+        // prepared on this thread. Doing that work inside the event thread froze the application
+        // before the first window could even be painted.
+        ApplicationRepositories repositories;
+        try {
+            repositories = ApplicationRepositories.inDefaultLocation();
+        } catch (RuntimeException exception) {
+            String message = exception.getMessage();
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
+                    "Aplikasi tidak dapat memulai penyimpanan SQLite. "
+                    + message + "\nData JSON asli tidak dihapus.",
+                    "Gagal memulai aplikasi", JOptionPane.ERROR_MESSAGE));
+            return;
+        }
+        SessionRegistry sessions = new SessionRegistry(repositories.accounts());
+        AuthService authentication = new AuthService(repositories.accounts(), sessions);
+        ConnectionService connections = new ConnectionService(repositories.accounts(), repositories.invitations(),
+                repositories.connectionRequests(), repositories.connections(), sessions);
+        LearningWorkspaceService learning = new LearningWorkspaceService(repositories, sessions);
+        DemoDataService demo = new DemoDataService(repositories, authentication, connections, learning);
+        // The sample curriculum is only created when the stores are still empty.
+        demo.seedIfNeeded();
+
         SwingUtilities.invokeLater(() -> {
-            setSystemLookAndFeel();
-            ApplicationRepositories repositories;
-            try {
-                repositories = ApplicationRepositories.inDefaultLocation();
-            } catch (RuntimeException exception) {
-                JOptionPane.showMessageDialog(null,
-                        "Aplikasi tidak dapat memulai penyimpanan SQLite. "
-                        + exception.getMessage() + "\nData JSON asli tidak dihapus.",
-                        "Gagal memulai aplikasi", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            SessionRegistry sessions = new SessionRegistry(repositories.accounts());
-            AuthService authentication = new AuthService(repositories.accounts(), sessions);
-            ConnectionService connections = new ConnectionService(repositories.accounts(), repositories.invitations(),
-                    repositories.connectionRequests(), repositories.connections(), sessions);
-            LearningWorkspaceService learning = new LearningWorkspaceService(repositories, sessions);
-            DemoDataService demo = new DemoDataService(repositories, authentication, connections, learning);
-            // The sample curriculum is only created when the stores are still empty.
-            demo.seedIfNeeded();
-            new MainFrame(authentication, connections, learning, new LearningService(repositories), demo).setVisible(true);
+            applyLookAndFeel();
+            new MainFrame(authentication, connections, learning, new LearningService(repositories), demo)
+                    .setVisible(true);
         });
     }
 
-    private static void setSystemLookAndFeel() {
+    /**
+     * The application paints its own glass surfaces, so it is pinned to the cross-platform look and
+     * feel. The native one (Windows, GTK, macOS) draws table headers, scroll bars, tooltips and
+     * text areas in the platform colours, which clashed with the dark theme and differed per
+     * operating system.
+     */
+    private static void applyLookAndFeel() {
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception exception) {
-            // Swing memakai tampilan default jika tema sistem tidak tersedia.
+            // Swing memakai tampilan default jika tema tidak tersedia.
         }
         // The shared defaults align the parts that are painted by the platform with the theme.
         id.edu.homeschool.ui.design.LookAndFeel.apply();

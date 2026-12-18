@@ -40,7 +40,7 @@ public final class TeacherRequestsPage extends JPanel implements AppShell.Refres
 
         add(header, BorderLayout.NORTH);
         add(table, BorderLayout.CENTER);
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
     }
 
     private void decide(boolean approve) {

@@ -53,7 +53,7 @@ public abstract class LearningTablePage<T> extends JPanel implements AppShell.Re
             table.addAction(editButton);
             table.addAction(deleteButton);
         }
-        workspace.onChange(this::refresh);
+        workspace.onChange(this, this::refresh);
     }
 
     /**
@@ -93,6 +93,8 @@ public abstract class LearningTablePage<T> extends JPanel implements AppShell.Re
     }
 
     public void refresh() {
+        // Rows of this refresh share one read of the subject names and the student name.
+        workspace.invalidateLookups();
         if (!workspace.hasScope() && workspace.isTeacher()) {
             table.setEmptyState("Belum ada siswa terpilih",
                     "Pilih siswa pada bagian atas halaman untuk melihat dan mengelola datanya.");

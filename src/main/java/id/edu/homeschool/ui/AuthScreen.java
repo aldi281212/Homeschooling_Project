@@ -227,18 +227,7 @@ public final class AuthScreen extends JPanel {
         JButton submit = Ui.button("Sign In", Ui.Variant.PRIMARY);
         password.addActionListener(event -> submit.doClick());
         email.addActionListener(event -> password.requestFocusInWindow());
-        submit.addActionListener(event -> {
-            char[] secret = password.getPassword();
-            try {
-                UserSession session = auth.login(email.getText(), secret);
-                onAuthenticated.accept(session);
-            } catch (RuntimeException exception) {
-                showError(exception.getMessage());
-            } finally {
-                clear(secret);
-                password.setText("");
-            }
-        });
+        submit.addActionListener(event -> signIn(email.getText(), password, submit));
 
         JButton switcher = linkButton("Belum punya akun? Daftar");
         switcher.addActionListener(event -> {
@@ -266,6 +255,54 @@ public final class AuthScreen extends JPanel {
         body.add(buttons, BorderLayout.SOUTH);
         card.add(body, BorderLayout.CENTER);
         return assemble(card);
+    }
+
+    /**
+     * Signs in. Verifying a password is deliberately expensive (hundreds of thousands of hash
+     * iterations), so on a displayed window it runs on a worker thread: the button shows a busy
+     * state and the window keeps repainting instead of freezing. A screen that is not displayed
+     * (tests, scripts) signs in synchronously.
+     */
+    private void signIn(String emailText, JPasswordField password, JButton submit) {
+        char[] secret = password.getPassword();
+        clearError();
+        if (!isShowing()) {
+            try {
+                onAuthenticated.accept(auth.login(emailText, secret));
+            } catch (RuntimeException exception) {
+                showError(exception.getMessage());
+            } finally {
+                clear(secret);
+                password.setText("");
+            }
+            return;
+        }
+        String idleText = submit.getText();
+        submit.setEnabled(false);
+        submit.setText("Memproses…");
+        password.setText("");
+        new javax.swing.SwingWorker<UserSession, Void>() {
+            @Override protected UserSession doInBackground() {
+                return auth.login(emailText, secret);
+            }
+
+            @Override protected void done() {
+                clear(secret);
+                submit.setText(idleText);
+                submit.setEnabled(true);
+                try {
+                    onAuthenticated.accept(get());
+                } catch (java.util.concurrent.ExecutionException exception) {
+                    Throwable cause = exception.getCause();
+                    showError(cause == null ? null : cause.getMessage());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showError("Proses masuk dibatalkan.");
+                } catch (RuntimeException exception) {
+                    showError(exception.getMessage());
+                }
+            }
+        }.execute();
     }
 
     /** A small glass strip that lists the demo accounts so the application can be tried at once. */

@@ -297,6 +297,26 @@ public final class Theme {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
+    /**
+     * Flattens a translucent colour onto a solid base and returns the opaque result.
+     *
+     * <p>A Swing component that reports itself as opaque must paint every pixel. When such a
+     * component (a table, a cell renderer, a viewport) is given a translucent background, the old
+     * pixels stay visible below the new fill, so a repaint draws the text a second time on top of
+     * the previous one. That is the "duplicated name" that showed up when the pointer moved over a
+     * row. Painting the flattened colour removes the effect while the look stays the same.</p>
+     */
+    public static Color over(Color overlay, Color base) {
+        float a = overlay.getAlpha() / 255f;
+        int red = Math.round(overlay.getRed() * a + base.getRed() * (1 - a));
+        int green = Math.round(overlay.getGreen() * a + base.getGreen() * (1 - a));
+        int blue = Math.round(overlay.getBlue() * a + base.getBlue() * (1 - a));
+        return new Color(red, green, blue);
+    }
+
+    /** The solid colour behind table bodies: the table surface flattened onto the canvas. */
+    public static final Color TABLE_BASE = DARK ? new Color(0x09, 0x0E, 0x1A) : new Color(0xFF, 0xFF, 0xFF);
+
     /** Mixes the colour towards white. */
     public static Color lighten(Color color, float amount) {
         return mix(color, Color.WHITE, amount);

@@ -1,6 +1,5 @@
 package id.edu.homeschool.ui;
 
-import id.edu.homeschool.model.Subject;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,9 +14,8 @@ final class Lookups {
     /** The name of a subject, or a readable fallback when it is not available. */
     static String subjectName(Workspace workspace, String subjectId) {
         try {
-            for (Subject subject : workspace.learning().subjects(workspace.session().token(), workspace.studentId())) {
-                if (subject.getId().equals(subjectId)) return subject.getName();
-            }
+            String name = workspace.subjectNames().get(subjectId);
+            if (name != null) return name;
         } catch (RuntimeException exception) {
             // The subject list is not readable, so the fallback below is used.
         }
@@ -28,8 +26,8 @@ final class Lookups {
     static List<String> subjectNames(Workspace workspace) {
         List<String> names = new ArrayList<>();
         try {
-            for (Subject subject : workspace.learning().subjects(workspace.session().token(), workspace.studentId())) {
-                if (!names.contains(subject.getName())) names.add(subject.getName());
+            for (String name : workspace.subjectNames().values()) {
+                if (!names.contains(name)) names.add(name);
             }
         } catch (RuntimeException exception) {
             // The options stay empty when the data cannot be read.
