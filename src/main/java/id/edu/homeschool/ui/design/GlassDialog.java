@@ -253,13 +253,17 @@ public final class GlassDialog {
         }
         JTextArea area = new JTextArea(code);
         area.setFont(Theme.FONT_16_BOLD);
+        area.setForeground(Theme.TEXT);
+        area.setCaretColor(Theme.ACCENT);
+        area.setSelectionColor(Theme.alpha(Theme.ACCENT, 70));
+        area.setSelectedTextColor(Theme.TEXT);
         area.setEditable(false);
         area.setLineWrap(false);
         area.setOpaque(false);
         area.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_2, Theme.SPACE_2, Theme.SPACE_2, Theme.SPACE_2));
 
         GlassPanel panel = new GlassPanel(new BorderLayout());
-        panel.setFill(Theme.alpha(Theme.ACCENT_SOFT, 220));
+        panel.setFill(Theme.DARK ? Theme.alpha(Theme.ACCENT, 34) : Theme.alpha(Theme.ACCENT_SOFT, 220));
         panel.setShadow(false);
         panel.setRadius(Theme.RADIUS_SM);
         panel.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_2, Theme.SPACE_2, Theme.SPACE_2, Theme.SPACE_2));

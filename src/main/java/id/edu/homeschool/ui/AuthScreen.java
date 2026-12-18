@@ -145,7 +145,7 @@ public final class AuthScreen extends JPanel {
         mark.add(AppLogo.mark(56));
 
         JLabel wordmark = new JLabel(AppLogo.WORDMARK);
-        wordmark.setFont(new java.awt.Font(Theme.FONT_20.getFamily(), java.awt.Font.BOLD, 20));
+        wordmark.setFont(Theme.FONT_20);
         wordmark.setForeground(Theme.TEXT);
 
         JLabel tagline = Ui.muted("Your Learning Journey Starts Here");
@@ -271,7 +271,7 @@ public final class AuthScreen extends JPanel {
     /** A small glass strip that lists the demo accounts so the application can be tried at once. */
     private JComponent demoPanel(List<DemoDataService.DemoAccount> accounts) {
         GlassPanel panel = new GlassPanel(new BorderLayout(0, Theme.SPACE_2));
-        panel.setFill(Theme.alpha(Theme.ACCENT_SOFT, 190));
+        panel.setFill(Theme.DARK ? Theme.alpha(Theme.ACCENT, 30) : Theme.alpha(Theme.ACCENT_SOFT, 190));
         panel.setShadow(false);
         panel.setRadius(Theme.RADIUS_SM);
         panel.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_3, Theme.SPACE_3,

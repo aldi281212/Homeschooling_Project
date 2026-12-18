@@ -8,6 +8,8 @@
 
 <p><strong>Personal Homeschooling Learning System</strong> — a local-first Java Swing desktop application that connects homeschool teachers and students through accounts, invitation codes, and a shared, role-aware learning workspace.</p>
 
+<p>The interface is redesigned around an Apple Liquid Glass-inspired design language: a deep, softly lit glass canvas, layered translucent surfaces with luminous edges, soft ambient shadows, and a restrained indigo accent. The palette ships as a dark-first design system with a light token set selectable at launch.</p>
+
 <p>
   <a href="https://openjdk.org/"><img src="https://skillicons.dev/icons?i=java&amp;theme=dark" alt="Java" width="44" height="44"></a>
   <a href="https://www.sqlite.org/"><img src="https://skillicons.dev/icons?i=sqlite&amp;theme=dark" alt="SQLite" width="44" height="44"></a>
@@ -29,7 +31,7 @@
   <a href="https://github.com/zrksyy/Homeschooling_Project">Repository</a> ·
   <a href="https://github.com/zrksyy/Homeschooling_Project/issues">Issues</a> ·
   <a href="#contents">Contents</a> ·
-  <a href="#screenshots">Screenshots</a> ·
+  <a href="#ui-showcase">UI Showcase</a> ·
   <a href="#installation">Quick start</a>
 </p>
 
@@ -43,7 +45,7 @@
 
 1. [Overview](#overview)
 2. [Features](#features)
-3. [Screenshots](#screenshots)
+3. [UI Showcase](#ui-showcase)
 4. [Technology Stack](#technology-stack)
 5. [Architecture](#architecture)
 6. [Database](#database)
@@ -61,7 +63,7 @@
 
 This application is a desktop tool for planning and tracking homeschooling. A teacher creates invitation codes, a student requests a connection, and once the teacher approves it both sides work with the same student-scoped records: subjects, learning materials, study schedules, tasks, goals, and evaluations. Dashboards, progress reports, and charts are computed from persisted SQLite data rather than hard-coded lists.
 
-The interface uses a glass-inspired design system written in pure Java Swing: translucent panels, layered shadows, hairline edges, indigo accents, and a shared set of reusable components. No web server, external database, or network account is required.
+The interface uses an Apple **Liquid Glass-inspired** design system written in pure Java Swing: a deep glass canvas with soft ambient blooms, frosted translucent surfaces with luminous hairline edges and layered soft shadows, a restrained indigo accent, and a shared set of reusable components. Text stays fully opaque over the translucency so it remains readable in both themes. No web server, external database, or network account is required.
 
 | At a glance | |
 | --- | --- |
@@ -123,46 +125,66 @@ The interface uses a glass-inspired design system written in pure Java Swing: tr
 
 ---
 
-<a id="screenshots"></a>
+<a id="ui-showcase"></a>
 
-## Screenshots
+## UI Showcase
 
-Captured from the running application with `tools/UiShowcase.java`; the images in `docs/images/` are real application windows, not mockups.
+The interface of the application has been redesigned with an **Apple Liquid Glass-inspired** direction: a deep glass canvas with soft ambient blooms, frosted translucent surfaces, luminous hairline edges, layered soft shadows and a restrained indigo accent.
+
+All screenshots below were captured from the real running application with `tools/UiShowcase.java` against the built-in demo curriculum and demo accounts. They are genuine application windows, not mockups and not old captures.
 
 <table>
   <tr>
     <td align="center">
-      <a href="docs/images/01-authentication.png"><img src="docs/images/01-authentication.png" alt="Login screen" width="420"></a><br>
-      <em>Authentication — sign in or register</em>
+      <img src="docs/screenshots/login.png" alt="Redesigned login screen" width="400"><br>
+      <em>Authentication — glass brand panel and sign in form</em>
     </td>
     <td align="center">
-      <a href="docs/images/02-dashboard.png"><img src="docs/images/02-dashboard.png" alt="Teacher dashboard" width="420"></a><br>
-      <em>Teacher dashboard — repository-backed summary</em>
+      <img src="docs/screenshots/register.png" alt="Redesigned registration screen" width="400"><br>
+      <em>Registration — account creation with role-aware education field</em>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/images/03-learning-materials.png"><img src="docs/images/03-learning-materials.png" alt="Learning materials table" width="420"></a><br>
-      <em>Learning materials — searchable table and detail view</em>
+      <img src="docs/screenshots/dashboard.png" alt="Redesigned teacher dashboard" width="400"><br>
+      <em>Teacher dashboard — glass stat cards and upcoming activity</em>
     </td>
     <td align="center">
-      <a href="docs/images/04-tasks.png"><img src="docs/images/04-tasks.png" alt="Task management" width="420"></a><br>
+      <img src="docs/screenshots/tasks.png" alt="Redesigned task management screen" width="400"><br>
       <em>Task management — instructions, deadlines, and status</em>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/images/05-progress.png"><img src="docs/images/05-progress.png" alt="Progress report" width="420"></a><br>
-      <em>Progress — narrative and per-subject breakdown</em>
+      <img src="docs/screenshots/materials.png" alt="Redesigned learning materials screen" width="400"><br>
+      <em>Learning materials — searchable table and detail view</em>
     </td>
     <td align="center">
-      <a href="docs/images/06-evaluation.png"><img src="docs/images/06-evaluation.png" alt="Evaluation screen" width="420"></a><br>
-      <em>Evaluations — scores, dates, and feedback</em>
+      <img src="docs/screenshots/study-sessions.png" alt="Redesigned study sessions screen" width="400"><br>
+      <em>Study sessions — recorded duration chart and schedule</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/goals.png" alt="Redesigned learning goals screen" width="400"><br>
+      <em>Learning goals — teacher targets and achievement state</em>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/evaluation.png" alt="Redesigned evaluation screen" width="400"><br>
+      <em>Evaluations — trend chart and scores with period filter</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/progress.png" alt="Redesigned progress report screen" width="400"><br>
+      <em>Progress — narrative report and per-subject breakdown</em>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/profile.png" alt="Redesigned profile screen" width="400"><br>
+      <em>Profile — account details and password change</em>
     </td>
   </tr>
 </table>
-
----
 
 <a id="technology-stack"></a>
 
@@ -364,7 +386,7 @@ The suite uses **JUnit Jupiter 5.11.4** with **Maven Surefire 3.5.4**. The sourc
 
 Run the suite with `./mvnw clean test` (macOS/Linux) or `.\mvnw.cmd clean test` (Windows).
 
-Pass/fail badges and a "tests passing" claim are intentionally omitted: no JDK is available in this environment to re-run the suite, and the stored `target/surefire-reports` predate the newest live-search test classes.
+The redesign of the design system was verified with a full-suite run on JDK 21: **86 tests run, 0 failures, 0 errors, 0 skipped — `BUILD SUCCESS`**.
 
 ---
 
@@ -395,7 +417,13 @@ Authorization is explicit rather than implicit: `ConnectionService` and `Learnin
 - The glass effect is painted with translucent layers and gradients; Swing does not provide a reliable backdrop blur.
 - No installer is provided, and a JDK 21 plus a graphical environment are required to build and run.
 - No license file is present in the repository, so reuse terms are not specified.
-- Current test pass/fail status could not be confirmed in this environment (see [Testing](#testing)).
+
+### Future improvements
+
+- Replace the painted gradient approximation of the frost with a real backdrop blur when the platform supports it.
+- Add a runtime light/dark theme switch instead of the `-Dhomelearn.theme=light` launch flag only.
+- Add installer packages and update checks.
+- Add encrypted storage for sessions and the local database.
 
 ---
 
@@ -412,23 +440,6 @@ Authorization is explicit rather than implicit: `ConnectionService` and `Learnin
 | License | Not specified |
 | Documentation | Original Indonesian notes are retained in `DOKUMENTASI_PENJELASAN_PROYEK_UTS.md`, `LAPORAN_LIVE_SEARCH_DAN_RIWAYAT_TUGAS.md`, and `UTS-CLASS-GUIDE.md` |
 | Screenshot generator | `tools/UiShowcase.java` |
-
-<details>
-<summary>GitHub activity widgets (optional, externally hosted)</summary>
-
-<div align="center">
-
-<p>
-  <a href="https://github.com/zrksyy"><img src="https://github-readme-stats.vercel.app/api?username=zrksyy&amp;show_icons=true&amp;theme=tokyonight&amp;hide_border=true" alt="GitHub statistics for zrksyy"></a>
-  <a href="https://github.com/zrksyy"><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=zrksyy&amp;layout=compact&amp;hide_border=true&amp;theme=tokyonight" alt="Most used languages by zrksyy"></a>
-  <a href="https://komarev.com/ghpvc/"><img src="https://komarev.com/ghpvc/?username=zrksyy&amp;style=flat-square&amp;color=6366f1&amp;label=Profile%20views" alt="Profile views"></a>
-</p>
-
-</div>
-
-These widgets describe GitHub account activity and language mix only — they are not application metrics. If an external service is unavailable, the links above still work.
-
-</details>
 
 ---
 

@@ -70,9 +70,9 @@ public final class TopBar extends GlassPanel {
                 int w = getWidth();
                 int h = getHeight();
                 int r = Theme.RADIUS_SM;
-                g.setPaint(new java.awt.GradientPaint(0, 0, Theme.ACCENT, 0, h, Theme.ACCENT_DEEP));
+                g.setPaint(new java.awt.GradientPaint(0, 0, Theme.ACCENT_TOP, 0, h, Theme.ACCENT_BOTTOM));
                 g.fillRoundRect(0, 0, w, h, r, r);
-                g.setColor(Theme.alpha(java.awt.Color.WHITE, 120));
+                g.setColor(Theme.alpha(java.awt.Color.WHITE, Theme.DARK ? 90 : 120));
                 g.drawLine(r / 2, 1, w - r / 2, 1);
                 g.dispose();
                 super.paintComponent(graphics);

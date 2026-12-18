@@ -62,8 +62,10 @@ public final class FormDialog {
             JTextArea area = new JTextArea(value == null ? "" : value);
             area.setFont(Theme.FONT_13);
             area.setForeground(Theme.TEXT);
-            area.setBackground(Theme.alpha(java.awt.Color.WHITE, 235));
-            area.setCaretColor(Theme.TEXT);
+            area.setBackground(Theme.FIELD);
+            area.setCaretColor(Theme.ACCENT);
+            area.setSelectionColor(Theme.alpha(Theme.ACCENT, 70));
+            area.setSelectedTextColor(Theme.TEXT);
             area.setLineWrap(true);
             area.setWrapStyleWord(true);
             area.setBorder(BorderFactory.createCompoundBorder(

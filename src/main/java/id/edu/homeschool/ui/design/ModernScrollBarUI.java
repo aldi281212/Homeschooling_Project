@@ -69,7 +69,7 @@ public final class ModernScrollBarUI extends BasicScrollBarUI {
             g.dispose();
             return;
         }
-        g.setColor(isDragging ? Theme.alpha(Theme.ACCENT_DEEP, 180)
+        g.setColor(isDragging ? Theme.alpha(Theme.ACCENT, 200)
                 : isThumbRollover() ? Theme.alpha(Theme.ACCENT, 160) : thumbColor);
         if (vertical) {
             g.fillRoundRect(offset, bounds.y + MARGIN, size, span, thickness, thickness);

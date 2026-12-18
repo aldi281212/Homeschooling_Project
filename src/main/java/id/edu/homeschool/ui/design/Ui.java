@@ -114,7 +114,7 @@ public final class Ui {
 
     public static JLabel title(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(Theme.FONT_20);
+        label.setFont(Theme.FONT_24);
         label.setForeground(Theme.TEXT);
         return label;
     }
@@ -225,9 +225,9 @@ public final class Ui {
         table.setFont(Theme.FONT_13);
         table.setForeground(Theme.TEXT);
         table.setBackground(Theme.GLASS_TABLE);
-        table.setSelectionBackground(Theme.alpha(Theme.ACCENT, 32));
+        table.setSelectionBackground(Theme.ROW_SELECTED);
         table.setSelectionForeground(Theme.TEXT);
-        table.setGridColor(Theme.alpha(Theme.BORDER, 210));
+        table.setGridColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 120 : 210));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
         table.setIntercellSpacing(new Dimension(0, 1));
@@ -239,7 +239,7 @@ public final class Ui {
 
         table.getTableHeader().setFont(Theme.FONT_11_BOLD);
         table.getTableHeader().setForeground(Theme.TEXT_MUTED);
-        table.getTableHeader().setBackground(new Color(0xF1, 0xF5, 0xF9, 235));
+        table.getTableHeader().setBackground(Theme.TABLE_HEADER);
         table.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER));
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setPreferredSize(new Dimension(0, 42));
@@ -270,13 +270,13 @@ public final class Ui {
                 setBorder(BorderFactory.createEmptyBorder(0, Theme.SPACE_4, 0, Theme.SPACE_4));
                 if (!selected) {
                     if (row == hover.row) {
-                        setBackground(Theme.alpha(Theme.ACCENT, 18));
+                        setBackground(Theme.ROW_HOVER);
                     } else {
                         setBackground(row % 2 == 0 ? Theme.GLASS_TABLE : Theme.GLASS_ROW_ALT);
                     }
                     setForeground(Theme.TEXT);
                 } else {
-                    setBackground(Theme.alpha(Theme.ACCENT, 34));
+                    setBackground(Theme.ROW_SELECTED);
                     setForeground(Theme.TEXT);
                 }
                 setText(shorten(owner, column, getText()));
