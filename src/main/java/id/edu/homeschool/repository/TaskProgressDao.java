@@ -27,12 +27,12 @@ public final class TaskProgressDao {
 
     /** All history rows of one student, newest first. */
     public List<TaskProgressEntry> findByStudent(String studentAccountId) {
-        return query(studentAccountId, null, null);
+        return query(studentAccountId, null, null, null, null);
     }
 
     /** History rows of a student, limited to tasks shared by one teacher. */
     public List<TaskProgressEntry> findByStudent(String studentAccountId, String teacherAccountId) {
-        return query(studentAccountId, teacherAccountId, null);
+        return query(studentAccountId, teacherAccountId, null, null, null);
     }
 
     /**
@@ -40,13 +40,13 @@ public final class TaskProgressDao {
      * The comparison is done by SQLite with a LIKE query, not in Java.
      */
     public List<TaskProgressEntry> searchByStudent(String studentAccountId, String keyword) {
-        return query(studentAccountId, null, keyword);
+        return query(studentAccountId, null, keyword, null, null);
     }
 
     /** Live search over the history rows of tasks shared by one teacher. */
     public List<TaskProgressEntry> searchByStudent(String studentAccountId, String teacherAccountId,
             String keyword) {
-        return query(studentAccountId, teacherAccountId, keyword);
+        return query(studentAccountId, teacherAccountId, keyword, null, null);
     }
 
     /**
@@ -66,7 +66,7 @@ public final class TaskProgressDao {
             """;
 
     /** Appends the optional teacher and keyword conditions; they are bound by {@link #bindFilter}. */
-    private static String filterSql(boolean filterTeacher, boolean hasTerm) {
+    private static String filterSql(boolean filterTeacher, boolean hasTerm, boolean hasFrom, boolean hasTo) {
         StringBuilder sql = new StringBuilder();
         if (filterTeacher) sql.append(" AND g.teacher_account_id = ?");
         if (hasTerm) {
@@ -78,20 +78,42 @@ public final class TaskProgressDao {
                           OR a.name LIKE ? ESCAPE '\\')
                     """);
         }
+        // Dates are stored as UTC instants in ISO-8601 text, so a range is a plain text comparison.
+        // Only the first 19 characters (yyyy-MM-ddTHH:mm:ss) are compared, so fractions of a second
+        // in the stored text cannot change which day a row belongs to.
+        if (hasFrom) sql.append(" AND substr(h.recorded_at, 1, 19) >= ?");
+        if (hasTo) sql.append(" AND substr(h.recorded_at, 1, 19) < ?");
         return sql.toString();
     }
 
-    private static int bindFilter(PreparedStatement statement, int index, String teacherAccountId, String term)
-            throws SQLException {
+    private static final java.time.format.DateTimeFormatter UTC_SECONDS =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+                    .withZone(java.time.ZoneOffset.UTC);
+
+    private static String utcSeconds(Instant instant) {
+        return UTC_SECONDS.format(instant);
+    }
+
+    private static int bindFilter(PreparedStatement statement, int index, String teacherAccountId, String term,
+            Instant from, Instant toExclusive) throws SQLException {
         if (teacherAccountId != null && !teacherAccountId.isBlank()) statement.setString(index++, teacherAccountId);
         if (!term.isEmpty()) {
             String pattern = "%" + escapeLike(term) + "%";
             for (int position = 0; position < 5; position++) statement.setString(index++, pattern);
         }
+        if (from != null) statement.setString(index++, utcSeconds(from));
+        if (toExclusive != null) statement.setString(index++, utcSeconds(toExclusive));
         return index;
     }
 
-    private List<TaskProgressEntry> query(String studentAccountId, String teacherAccountId, String keyword) {
+    /** History rows of one student within an optional time range; {@code toExclusive} is not included. */
+    public List<TaskProgressEntry> findHistory(String studentAccountId, String teacherAccountId, String keyword,
+            Instant from, Instant toExclusive) {
+        return query(studentAccountId, teacherAccountId, keyword, from, toExclusive);
+    }
+
+    private List<TaskProgressEntry> query(String studentAccountId, String teacherAccountId, String keyword,
+            Instant from, Instant toExclusive) {
         if (studentAccountId == null || studentAccountId.isBlank()) {
             throw new IllegalArgumentException("Siswa wajib diisi untuk membaca riwayat tugas.");
         }
@@ -100,13 +122,13 @@ public final class TaskProgressDao {
         String sql = """
                 SELECT h.id, h.task_id, h.student_account_id, h.action, h.note, h.recorded_at,
                        t.title AS task_title, s.name AS subject_name, a.name AS student_name
-                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty())
+                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty(), from != null, toExclusive != null)
                 + " ORDER BY h.recorded_at DESC, h.id DESC";
 
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentAccountId);
-            bindFilter(statement, 2, teacherAccountId, term);
+            bindFilter(statement, 2, teacherAccountId, term, from, toExclusive);
             try (ResultSet result = statement.executeQuery()) {
                 List<TaskProgressEntry> entries = new ArrayList<>();
                 while (result.next()) entries.add(map(result));
@@ -122,6 +144,12 @@ public final class TaskProgressDao {
      * table, including the active keyword.
      */
     public TaskHistorySummary summaryByStudent(String studentAccountId, String teacherAccountId, String keyword) {
+        return summaryHistory(studentAccountId, teacherAccountId, keyword, null, null);
+    }
+
+    /** COUNT and SUM for the rows of {@link #findHistory} with the same filters. */
+    public TaskHistorySummary summaryHistory(String studentAccountId, String teacherAccountId, String keyword,
+            Instant from, Instant toExclusive) {
         if (studentAccountId == null || studentAccountId.isBlank()) {
             throw new IllegalArgumentException("Siswa wajib diisi untuk membaca ringkasan.");
         }
@@ -133,12 +161,12 @@ public final class TaskProgressDao {
                                          WHEN h.action = 'REOPENED' THEN -1 ELSE 0 END), 0),
                        COALESCE(SUM(CASE WHEN h.action = 'REOPENED' AND h.note LIKE 'Dibatalkan%'
                                          THEN 1 ELSE 0 END), 0)
-                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty());
+                """ + FROM_HISTORY + filterSql(filterTeacher, !term.isEmpty(), from != null, toExclusive != null);
 
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentAccountId);
-            bindFilter(statement, 2, teacherAccountId, term);
+            bindFilter(statement, 2, teacherAccountId, term, from, toExclusive);
             try (ResultSet result = statement.executeQuery()) {
                 result.next();
                 return new TaskHistorySummary(result.getInt(1), result.getInt(2), result.getInt(3));

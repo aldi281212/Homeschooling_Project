@@ -16,6 +16,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.nio.file.Path;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -84,9 +86,7 @@ public final class LearningWorkspaceService {
 
     /** History rows of one student, newest first. */
     public List<TaskProgressEntry> taskHistory(String token, String studentId) {
-        UserAccount actor = requireStudentScope(token, studentId);
-        String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
-        return repos.taskProgress().findByStudent(studentId, teacherFilter);
+        return taskHistory(token, studentId, null, null, null);
     }
 
     /**
@@ -94,16 +94,46 @@ public final class LearningWorkspaceService {
      * the service only checks that the active account may read the student's data.
      */
     public List<TaskProgressEntry> searchTaskHistory(String token, String studentId, String keyword) {
+        return taskHistory(token, studentId, keyword, null, null);
+    }
+
+    /**
+     * History rows filtered by an optional keyword and an optional date range. Both limits are
+     * inclusive days; {@code from} and {@code to} may be null.
+     */
+    public List<TaskProgressEntry> taskHistory(String token, String studentId, String keyword,
+            java.time.LocalDate from, java.time.LocalDate to) {
+        DateRange.check(from, to);
         UserAccount actor = requireStudentScope(token, studentId);
         String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
-        return repos.taskProgress().searchByStudent(studentId, teacherFilter, keyword);
+        return repos.taskProgress().findHistory(studentId, teacherFilter, keyword,
+                DateRange.start(from), DateRange.endExclusive(to));
     }
 
     /** COUNT and SUM totals for the summary bar, computed with the same filter as the history list. */
-    public id.edu.homeschool.model.TaskHistorySummary taskHistorySummary(String token, String studentId, String keyword) {
+    public id.edu.homeschool.model.TaskHistorySummary taskHistorySummary(String token, String studentId,
+            String keyword, java.time.LocalDate from, java.time.LocalDate to) {
+        DateRange.check(from, to);
         UserAccount actor = requireStudentScope(token, studentId);
         String teacherFilter = actor.getRole() == AccountRole.PENGAJAR ? actor.getId() : null;
-        return repos.taskProgress().summaryByStudent(studentId, teacherFilter, keyword);
+        return repos.taskProgress().summaryHistory(studentId, teacherFilter, keyword,
+                DateRange.start(from), DateRange.endExclusive(to));
+    }
+
+    /**
+     * Writes the rows that the history page shows (same keyword and date range) to a CSV or PDF file.
+     * The rows and the summary are read through this service, so the file always matches the screen.
+     */
+    public Path exportTaskHistory(String token, String studentId, String keyword, java.time.LocalDate from,
+            java.time.LocalDate to, Path target, TaskHistoryExporter.Format format) throws IOException {
+        Objects.requireNonNull(target, "Lokasi berkas wajib dipilih.");
+        List<TaskProgressEntry> rows = taskHistory(token, studentId, keyword, from, to);
+        id.edu.homeschool.model.TaskHistorySummary summary =
+                taskHistorySummary(token, studentId, keyword, from, to);
+        String range = DateRange.describe(from, to)
+                + (keyword == null || keyword.isBlank() ? "" : "   |   Pencarian: " + keyword.trim());
+        TaskHistoryExporter.write(target, format, "Riwayat tugas", range, rows, summary);
+        return target;
     }
 
     /**

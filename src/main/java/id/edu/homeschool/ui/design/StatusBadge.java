@@ -54,7 +54,8 @@ public class StatusBadge extends JComponent {
 
     private Dimension measure() {
         FontMetrics metrics = getFontMetrics(getFont());
-        int width = metrics.stringWidth(text) + Theme.SPACE_4 + (dot ? Theme.SPACE_3 : 0);
+        // Room for the dot, the padding on both sides and the ellipsis check in paintComponent.
+        int width = metrics.stringWidth(text) + Theme.SPACE_4 * 2 + (dot ? Theme.SPACE_4 + Theme.SPACE_3 : 0);
         return new Dimension(Math.max(width, 24), 24);
     }
 

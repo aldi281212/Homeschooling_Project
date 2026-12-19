@@ -25,7 +25,8 @@ import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;import javax.swing.JComboBox;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -225,6 +226,18 @@ public final class AuthScreen extends JPanel {
         JPasswordField password = Ui.passwordField();
 
         JButton submit = Ui.button("Sign In", Ui.Variant.PRIMARY);
+        // Typing again removes the old message, so a fixed error does not stay on the screen.
+        java.awt.event.KeyAdapter typing = new java.awt.event.KeyAdapter() {
+            @Override public void keyTyped(java.awt.event.KeyEvent event) { clearError(); }
+            @Override public void keyPressed(java.awt.event.KeyEvent event) {
+                if (event.getKeyCode() == java.awt.event.KeyEvent.VK_BACK_SPACE
+                        || event.getKeyCode() == java.awt.event.KeyEvent.VK_DELETE) {
+                    clearError();
+                }
+            }
+        };
+        email.addKeyListener(typing);
+        password.addKeyListener(typing);
         password.addActionListener(event -> submit.doClick());
         email.addActionListener(event -> password.requestFocusInWindow());
         submit.addActionListener(event -> signIn(email.getText(), password, submit));
@@ -271,6 +284,7 @@ public final class AuthScreen extends JPanel {
                 onAuthenticated.accept(auth.login(emailText, secret));
             } catch (RuntimeException exception) {
                 showError(exception.getMessage());
+                password.requestFocusInWindow();
             } finally {
                 clear(secret);
                 password.setText("");
@@ -295,6 +309,8 @@ public final class AuthScreen extends JPanel {
                 } catch (java.util.concurrent.ExecutionException exception) {
                     Throwable cause = exception.getCause();
                     showError(cause == null ? null : cause.getMessage());
+                    // The email stays filled in; the password is empty, so the cursor goes straight there.
+                    password.requestFocusInWindow();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError("Proses masuk dibatalkan.");

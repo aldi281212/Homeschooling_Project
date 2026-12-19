@@ -13,6 +13,7 @@ import javax.swing.JComponent;
 import javax.swing.JList;
 import javax.swing.plaf.basic.BasicArrowButton;
 import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.ComboPopup;
 
 /**
  * A dropdown painted as a frosted glass surface that matches the text fields.
@@ -36,8 +37,13 @@ public class ModernComboBox<T> extends JComboBox<T> {
                 super.getListCellRendererComponent(list, value, index, selected, focused);
                 setFont(Theme.FONT_13);
                 setForeground(selected ? (Theme.DARK ? Theme.TEXT : Theme.ACCENT_DEEP) : Theme.TEXT);
-                setBackground(selected ? Theme.alpha(Theme.ACCENT, 34) : Theme.SURFACE);
-                setOpaque(selected);
+                // Every item is painted on a solid colour. A translucent background let the text of
+                // the previous paint show through, which looked like the same name printed twice.
+                // index -1 is the closed box, which must stay transparent over the glass body.
+                boolean closedBox = index < 0;
+                setBackground(selected ? solidRow() : solidSurface());
+                setOpaque(!closedBox);
+                if (closedBox) setForeground(Theme.TEXT);
                 setBorder(BorderFactory.createEmptyBorder(6, Theme.SPACE_3, 6, Theme.SPACE_3));
                 return this;
             }
@@ -46,6 +52,16 @@ public class ModernComboBox<T> extends JComboBox<T> {
             @Override public void focusGained(java.awt.event.FocusEvent event) { focused = true; repaint(); }
             @Override public void focusLost(java.awt.event.FocusEvent event) { focused = false; repaint(); }
         });
+    }
+
+    /** The popup surface without transparency, so repainting never stacks old text. */
+    static Color solidSurface() {
+        return Theme.over(Theme.SURFACE, Theme.TABLE_BASE);
+    }
+
+    /** The highlighted row: the accent tint blended onto the solid surface. */
+    static Color solidRow() {
+        return Theme.over(Theme.alpha(Theme.ACCENT, 34), solidSurface());
     }
 
     /** Pins the look and feel and makes the control transparent so the glass body shows. */
@@ -91,6 +107,22 @@ public class ModernComboBox<T> extends JComboBox<T> {
             super.installDefaults();
             // A slim arrow keeps the dropdown in proportion with the rounded text fields.
             squareButton = false;
+        }
+
+        /** The closed box keeps the glass body; the basic UI would fill it with the list colour. */
+        @Override public void paintCurrentValueBackground(java.awt.Graphics graphics,
+                java.awt.Rectangle bounds, boolean hasFocus) {
+            // Intentionally empty: the glass paint in ModernComboBox#paintComponent is the background.
+        }
+
+        @Override protected ComboPopup createPopup() {
+            ComboPopup popup = super.createPopup();
+            if (popup instanceof javax.swing.plaf.basic.BasicComboPopup basic) {
+                JList<?> list = basic.getList();
+                list.setOpaque(true);
+                list.setBackground(solidSurface());
+            }
+            return popup;
         }
 
         @Override protected JButton createArrowButton() {

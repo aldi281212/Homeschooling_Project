@@ -193,6 +193,11 @@ public final class DataTable<T> extends JPanel {
     public JTable table() { return table; }
 
     /** Applies a search term programmatically; used by the interface tests. */
+    /** The text in the search field, trimmed. */
+    public String searchText() {
+        return search.getText().trim();
+    }
+
     public void search(String term) {
         search.setText(term == null ? "" : term);
     }
