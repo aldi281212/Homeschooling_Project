@@ -31,7 +31,7 @@ public final class AuthService {
     }
 
     private AccountSummary register(String name, String email, char[] password, AccountRole role, String level) {
-        Objects.requireNonNull(password, "Kata sandi wajib diisi.");
+        requireSecret(password, "Kata sandi wajib diisi.");
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (findByEmail(normalizedEmail).isPresent()) {
@@ -45,8 +45,12 @@ public final class AuthService {
     }
 
     public UserSession login(String email, char[] password) {
-        Objects.requireNonNull(password, "Email atau kata sandi tidak valid, atau akun tidak aktif.");
-        String normalizedEmail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        // Empty fields get their own message; only a wrong pair gets the generic sign-in error.
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email wajib diisi.");
+        }
+        requireSecret(password, "Kata sandi wajib diisi.");
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         UserAccount account = normalizedEmail.isEmpty() ? null
                 : accounts.findAll().stream().filter(value -> value.getEmail().equalsIgnoreCase(normalizedEmail)).findFirst().orElse(null);
         boolean passwordMatches = passwordHasher.matches(password,
@@ -84,14 +88,21 @@ public final class AuthService {
     /** Replaces the password of the signed-in account after verifying the current one. */
     public void changePassword(String token, char[] currentPassword, char[] newPassword) {
         UserAccount account = sessions.requireAccount(token);
-        Objects.requireNonNull(currentPassword, "Kata sandi saat ini wajib diisi.");
-        Objects.requireNonNull(newPassword, "Kata sandi baru wajib diisi.");
+        requireSecret(currentPassword, "Kata sandi saat ini wajib diisi.");
+        requireSecret(newPassword, "Kata sandi baru wajib diisi.");
         if (!passwordHasher.matches(currentPassword, account.getPasswordHash())) {
             throw new SecurityException("Kata sandi saat ini tidak sesuai.");
         }
         validatePassword(newPassword);
         account.setPasswordHash(passwordHasher.hash(newPassword));
         accounts.save(account);
+    }
+
+    /** A missing or empty password is an input error, not a crash. */
+    private static void requireSecret(char[] secret, String message) {
+        if (secret == null || secret.length == 0) {
+            throw new IllegalArgumentException(message);
+        }
     }
 
     private static AccountSummary summary(UserAccount account) {

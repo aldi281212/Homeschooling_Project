@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 
 /**
@@ -531,27 +532,86 @@ public final class DemoDataService {
             new SessionSeed("Matematika", 6, LocalTime.of(10, 0), 90, "Latihan himpunan"),
             new SessionSeed("Seni Budaya", -2, LocalTime.of(16, 0), 60, "Praktik menggambar motif"));
 
-    private static final List<EvaluationSeed> EVALUATIONS = List.of(
-            new EvaluationSeed("Matematika", -6, 86, 100,
-                    "Pemahaman konsep persamaan linear sudah baik. Perlu latihan soal cerita yang lebih banyak."),
-            new EvaluationSeed("Bahasa Indonesia", -5, 91, 100,
-                    "Struktur teks eksplanasi sudah rapi dan kalimat penjelasnya jelas. Pertahankan."),
-            new EvaluationSeed("IPA", -4, 78, 100,
-                    "Nama organ sudah tepat, urutan jalannya udara perlu diulang agar lebih hafal."),
-            new EvaluationSeed("Matematika", -3, 88, 100,
-                    "Soal himpunan sudah dikuasai dengan baik. Latih kembali operasi komplemen."),
-            new EvaluationSeed("Bahasa Inggris", -2, 84, 100,
-                    "Teks deskriptif cukup baik. Gunakan lebih banyak kata sifat untuk memperjelas deskripsi."),
-            new EvaluationSeed("PJOK", -1, 92, 100,
-                    "Perhitungan denyut nadi tepat dan program latihan yang disusun realistis."),
-            new EvaluationSeed("IPS", 0, 80, 100,
-                    "Analisis sudah baik. Tambahkan contoh dampak yang terjadi di lingkungan sekitar."));
+    /**
+     * What one demo student has learned. Each student gets a different set of tasks, a different
+     * completion pattern, their own sample sessions and their own scores and goals, so the four
+     * demo accounts do not show the same numbers.
+     *
+     * @param taskIndexes      indexes into {@link #TASKS} that belong to this student
+     * @param completedTasks   indexes (from taskIndexes) that the student has finished
+     * @param dueShift         days added to the due date of every task of this student
+     * @param sessionIndexes   indexes into {@link #SESSIONS} that belong to this student
+     */
+    private record StudentPlan(String email, int[] taskIndexes, Set<Integer> completedTasks, int dueShift,
+            int[] sessionIndexes, List<EvaluationSeed> evaluations, List<GoalSeed> goals) { }
 
-    private static final List<GoalSeed> GOALS = List.of(
-            new GoalSeed("Menguasai persamaan linear satu variabel sampai tingkat soal cerita", 30, true),
-            new GoalSeed("Menyusun teks eksplanasi minimal lima paragraf", 21, false),
-            new GoalSeed("Memahami sistem pernapasan manusia dan dapat menjelaskannya", 14, true),
-            new GoalSeed("Menulis teks deskriptif bahasa Inggris sepanjang tujuh kalimat", 7, false));
+    private static final List<StudentPlan> STUDENT_PLANS = List.of(
+            new StudentPlan("dimas@demo.test", new int[]{0, 1, 4, 5, 8, 9}, Set.of(1, 4, 9), 0,
+                    new int[]{0, 2, 6, 7},
+                    List.of(
+                            new EvaluationSeed("Matematika", -6, 95, 100,
+                                    "Operasi persamaan linear sudah sangat rapi. Tingkatkan kecepatan menulis langkah."),
+                            new EvaluationSeed("IPA", -4, 84, 100,
+                                    "Diagram organ pernapasan sudah benar. Urutan aliran udara perlu diulang."),
+                            new EvaluationSeed("Matematika", -3, 97, 100,
+                                    "Himpunan dan irisan dikuasai penuh. Coba soal cerita yang lebih panjang."),
+                            new EvaluationSeed("Bahasa Inggris", -2, 70, 100,
+                                    "Kosakata rumah masih terbatas. Perbanyak latihan membaca teks deskriptif."),
+                            new EvaluationSeed("PJOK", -1, 88, 100,
+                                    "Perhitungan denyut nadi tepat. Program latihan perlu disesuaikan dengan jadwal.")),
+                    List.of(
+                            new GoalSeed("Menguasai persamaan linear satu variabel sampai tingkat soal cerita", 30, true),
+                            new GoalSeed("Menjelaskan jalur udara dari hidung sampai alveolus tanpa melihat catatan", 14, false),
+                            new GoalSeed("Menyelesaikan latihan himpunan tanpa bantuan selama satu minggu", 10, true))),
+            new StudentPlan("nadia@demo.test", new int[]{2, 3, 6, 7, 8, 11}, Set.of(3, 8, 11), 1,
+                    new int[]{1, 3, 7},
+                    List.of(
+                            new EvaluationSeed("Bahasa Indonesia", -5, 93, 100,
+                                    "Struktur teks eksplanasi rapi dan kalimat penjelasnya jelas."),
+                            new EvaluationSeed("Bahasa Inggris", -3, 89, 100,
+                                    "Teks deskriptif sudah runtut. Gunakan preposisi tempat dengan lebih tepat."),
+                            new EvaluationSeed("Bahasa Indonesia", -1, 95, 100,
+                                    "Paragraf argumentasi kuat dan memakai bukti yang relevan."),
+                            new EvaluationSeed("IPS", 0, 82, 100,
+                                    "Analisis perubahan sosial sudah baik. Tambahkan contoh dari lingkungan sekitar.")),
+                    List.of(
+                            new GoalSeed("Menyusun teks eksplanasi minimal lima paragraf", 21, false),
+                            new GoalSeed("Menulis teks deskriptif bahasa Inggris sepanjang tujuh kalimat", 7, true))),
+            new StudentPlan("yusuf@demo.test", new int[]{0, 4, 5, 6, 9, 10}, Set.of(5, 6), -1,
+                    new int[]{2, 4, 5},
+                    List.of(
+                            new EvaluationSeed("IPA", -5, 81, 100,
+                                    "Nama organ pernapasan sudah tepat. Ulangi jaring makanan dengan contoh lokal."),
+                            new EvaluationSeed("IPS", -3, 88, 100,
+                                    "Dampak perubahan sosial dianalisis dengan dua sudut pandang."),
+                            new EvaluationSeed("PJOK", -2, 94, 100,
+                                    "Target denyut nadi dihitung dengan benar dan realistis."),
+                            new EvaluationSeed("Matematika", -4, 66, 100,
+                                    "Pemahaman persamaan linear masih perlu latihan tambahan.")),
+                    List.of(
+                            new GoalSeed("Memahami sistem pernapasan manusia dan dapat menjelaskannya", 14, false),
+                            new GoalSeed("Mengidentifikasi satu perubahan sosial di lingkungan sekitar", 9, true))),
+            new StudentPlan("aulia@demo.test", new int[]{10, 9, 3, 8, 11}, Set.of(10), 2,
+                    new int[]{7, 4},
+                    List.of(
+                            new EvaluationSeed("Seni Budaya", -4, 96, 100,
+                                    "Motif batik berulang dengan rapi dan warnanya serasi."),
+                            new EvaluationSeed("PJOK", -2, 90, 100,
+                                    "Gerakan pemanasan dilakukan dengan benar dan teratur."),
+                            new EvaluationSeed("Bahasa Indonesia", -1, 74, 100,
+                                    "Identifikasi kalimat utama sudah ada. Latih menulis kalimat penutup."),
+                            new EvaluationSeed("Bahasa Inggris", 0, 68, 100,
+                                    "Kosakata benda di rumah perlu diperkuat dengan kartu gambar.")),
+                    List.of(
+                            new GoalSeed("Membuat sketsa motif batik dengan pola yang berulang", 5, true),
+                            new GoalSeed("Menghitung denyut nadi target dengan benar", 12, false))));
+
+    private static StudentPlan planOf(String email) {
+        return STUDENT_PLANS.stream()
+                .filter(plan -> plan.email().equals(email))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Rencana data demo untuk " + email + " belum ada."));
+    }
 
     /* ---------------- seeding ---------------- */
 
@@ -665,7 +725,7 @@ public final class DemoDataService {
             UserSession student = login(account.email(), STUDENT_PASSWORD);
             if (teacher == null || student == null) continue;
             try {
-                seedCurriculum(teacher, student, studentAccountId);
+                seedCurriculum(teacher, student, studentAccountId, planOf(account.email()));
                 markers.markSeededStudent(studentAccountId);
             } catch (RuntimeException exception) {
                 System.err.println("Data demo siswa " + account.email() + " tidak lengkap: " + exception.getMessage());
@@ -678,7 +738,7 @@ public final class DemoDataService {
                 .anyMatch(grant -> studentAccountId.equals(grant.getStudentAccountId()));
     }
 
-    private void seedCurriculum(UserSession teacher, UserSession student, String studentAccountId) {
+    private void seedCurriculum(UserSession teacher, UserSession student, String studentAccountId, StudentPlan plan) {
         String token = teacher.token();
         String studentToken = student.token();
         LocalDate today = LocalDate.now();
@@ -695,29 +755,31 @@ public final class DemoDataService {
                     seed.title(), seed.type(), seed.location(), seed.notes(), seed.objectives(), seed.content()));
             markers.markResource(LearningWorkspaceService.TYPE_MATERIAL, material.getId());
         }
-        for (TaskSeed seed : TASKS) {
+        for (int index : plan.taskIndexes()) {
+            TaskSeed seed = TASKS.get(index);
             String subjectId = subjectIds.get(seed.subject());
             if (subjectId == null) continue;
-            LearningTask task = learning.saveTask(token, studentAccountId,
-                    new LearningTask(seed.title(), subjectId, today.plusDays(seed.dueOffset()), seed.instructions()));
-            if (seed.completed()) learning.setTaskCompleted(studentToken, task.getId(), true);
+            LearningTask task = learning.saveTask(token, studentAccountId, new LearningTask(seed.title(), subjectId,
+                    today.plusDays(seed.dueOffset() + plan.dueShift()), seed.instructions()));
+            if (plan.completedTasks().contains(index)) learning.setTaskCompleted(studentToken, task.getId(), true);
             markers.markResource(LearningWorkspaceService.TYPE_TASK, task.getId());
         }
-        for (SessionSeed seed : SESSIONS) {
+        for (int index : plan.sessionIndexes()) {
+            SessionSeed seed = SESSIONS.get(index);
             String subjectId = subjectIds.get(seed.subject());
             if (subjectId == null) continue;
             StudySession session = learning.saveSession(token, studentAccountId, new StudySession(subjectId,
                     today.plusDays(seed.dayOffset()), seed.time(), seed.duration(), seed.notes()));
             markers.markResource(LearningWorkspaceService.TYPE_SESSION, session.getId());
         }
-        for (EvaluationSeed seed : EVALUATIONS) {
+        for (EvaluationSeed seed : plan.evaluations()) {
             String subjectId = subjectIds.get(seed.subject());
             if (subjectId == null) continue;
             Evaluation evaluation = learning.saveEvaluation(token, studentAccountId, new Evaluation(subjectId,
                     today.plusDays(seed.dayOffset()), seed.score(), seed.maximum(), seed.notes()));
             markers.markResource(LearningWorkspaceService.TYPE_EVALUATION, evaluation.getId());
         }
-        for (GoalSeed seed : GOALS) {
+        for (GoalSeed seed : plan.goals()) {
             LearningGoal goal = learning.saveGoal(token, studentAccountId,
                     new LearningGoal(seed.description(), today.plusDays(seed.targetOffset())));
             if (seed.achieved()) learning.setGoalAchieved(token, goal.getId(), true);

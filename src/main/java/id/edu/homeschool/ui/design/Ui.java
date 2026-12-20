@@ -226,18 +226,31 @@ public final class Ui {
     /* ---------- tables ---------- */
 
     /** Solid row colours, flattened once so the renderers never paint a translucent fill. */
-    private static final Color ROW_EVEN = Theme.over(Theme.GLASS_TABLE, Theme.TABLE_BASE);
-    private static final Color ROW_ODD = Theme.over(Theme.GLASS_ROW_ALT, ROW_EVEN);
-    private static final Color ROW_HOVER_EVEN = Theme.over(Theme.ROW_HOVER, ROW_EVEN);
-    private static final Color ROW_HOVER_ODD = Theme.over(Theme.ROW_HOVER, ROW_ODD);
-    private static final Color ROW_SELECTED_SOLID = Theme.over(Theme.ROW_SELECTED, ROW_EVEN);
-    private static final Color HEADER_SOLID = Theme.over(Theme.TABLE_HEADER, Theme.TABLE_BASE);
+    private static Color rowEven() {
+        return Theme.over(Theme.GLASS_TABLE, Theme.TABLE_BASE);
+    }
+
+    private static Color rowOdd() {
+        return Theme.over(Theme.GLASS_ROW_ALT, rowEven());
+    }
+    private static Color rowHoverEven() {
+        return Theme.over(Theme.ROW_HOVER, rowEven());
+    }
+    private static Color rowHoverOdd() {
+        return Theme.over(Theme.ROW_HOVER, rowOdd());
+    }
+    private static Color rowSelectedSolid() {
+        return Theme.over(Theme.ROW_SELECTED, rowEven());
+    }
+    private static Color headerSolid() {
+        return Theme.over(Theme.TABLE_HEADER, Theme.TABLE_BASE);
+    }
 
     /** The solid background of a table row; {@code hover} tints the row under the pointer. */
     public static Color rowColor(int row, boolean selected, boolean hover) {
-        if (selected) return ROW_SELECTED_SOLID;
-        if (hover) return row % 2 == 0 ? ROW_HOVER_EVEN : ROW_HOVER_ODD;
-        return row % 2 == 0 ? ROW_EVEN : ROW_ODD;
+        if (selected) return rowSelectedSolid();
+        if (hover) return row % 2 == 0 ? rowHoverEven() : rowHoverOdd();
+        return row % 2 == 0 ? rowEven() : rowOdd();
     }
 
     /** Applies the shared table styling: readable headers, calm rows and a soft selection. */
@@ -245,10 +258,10 @@ public final class Ui {
         table.setFont(Theme.FONT_13);
         table.setForeground(Theme.TEXT);
         table.setOpaque(true);
-        table.setBackground(ROW_EVEN);
-        table.setSelectionBackground(ROW_SELECTED_SOLID);
+        table.setBackground(rowEven());
+        table.setSelectionBackground(rowSelectedSolid());
         table.setSelectionForeground(Theme.TEXT);
-        table.setGridColor(Theme.over(Theme.alpha(Theme.BORDER, Theme.DARK ? 120 : 210), ROW_EVEN));
+        table.setGridColor(Theme.over(Theme.alpha(Theme.BORDER, Theme.DARK ? 120 : 210), rowEven()));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
         table.setIntercellSpacing(new Dimension(0, 1));
@@ -261,9 +274,9 @@ public final class Ui {
         javax.swing.table.JTableHeader header = table.getTableHeader();
         header.setFont(Theme.FONT_11_BOLD);
         header.setForeground(Theme.TEXT_MUTED);
-        header.setBackground(HEADER_SOLID);
+        header.setBackground(headerSolid());
         header.setOpaque(true);
-        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.over(Theme.BORDER, HEADER_SOLID)));
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.over(Theme.BORDER, headerSolid())));
         header.setReorderingAllowed(false);
         header.setPreferredSize(new Dimension(0, 42));
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
@@ -272,7 +285,7 @@ public final class Ui {
                 super.getTableCellRendererComponent(owner, value, false, false, row, column);
                 setFont(Theme.FONT_11_BOLD);
                 setForeground(Theme.TEXT_MUTED);
-                setBackground(HEADER_SOLID);
+                setBackground(headerSolid());
                 setOpaque(true);
                 setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
                 setBorder(BorderFactory.createEmptyBorder(0, Theme.SPACE_4, 0, Theme.SPACE_4));

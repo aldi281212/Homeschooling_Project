@@ -8,6 +8,8 @@ import id.edu.homeschool.service.LearningWorkspaceService;
 import id.edu.homeschool.service.UserSession;
 import id.edu.homeschool.ui.design.AppLogo;
 import id.edu.homeschool.ui.design.GlassCanvas;
+import id.edu.homeschool.ui.design.LookAndFeel;
+import id.edu.homeschool.ui.design.ThemeToggle;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import javax.swing.JFrame;
@@ -51,7 +53,22 @@ public final class MainFrame extends JFrame {
         setIconImage(AppLogo.windowIcon());
         root.setLayout(layout);
         setContentPane(root);
+        ThemeToggle.onSwitch(this::rebuildForTheme);
         showAuth();
+    }
+
+    /**
+     * Builds the current screen again after the palette changed. The session is kept, so a signed
+     * in user returns to the same account on the dashboard.
+     */
+    private void rebuildForTheme() {
+        LookAndFeel.apply();
+        root.invalidateCache();
+        if (session != null) {
+            showApplication(session);
+        } else {
+            showAuth();
+        }
     }
 
     private void showAuth() {

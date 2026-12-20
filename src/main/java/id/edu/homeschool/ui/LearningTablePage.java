@@ -188,7 +188,7 @@ public abstract class LearningTablePage<T> extends JPanel implements AppShell.Re
     /** Parses a date entered as YYYY-MM-DD and reports a readable error. */
     protected static java.time.LocalDate parseDate(String value, String label) {
         try {
-            return java.time.LocalDate.parse(value.trim());
+            return java.time.LocalDate.parse(blankIfNull(value));
         } catch (java.time.format.DateTimeParseException exception) {
             throw new IllegalArgumentException(label + " harus berformat YYYY-MM-DD.");
         }
@@ -196,15 +196,20 @@ public abstract class LearningTablePage<T> extends JPanel implements AppShell.Re
 
     protected static java.time.LocalTime parseTime(String value, String label) {
         try {
-            return java.time.LocalTime.parse(value.trim());
+            return java.time.LocalTime.parse(blankIfNull(value));
         } catch (java.time.format.DateTimeParseException exception) {
             throw new IllegalArgumentException(label + " harus berformat HH:MM.");
         }
     }
 
+    /** A field that was not filled in counts as empty, so the parsers report it instead of failing. */
+    private static String blankIfNull(String value) {
+        return value == null ? "" : value.trim();
+    }
+
     protected static int parseInteger(String value, String label) {
         try {
-            return Integer.parseInt(value.trim());
+            return Integer.parseInt(blankIfNull(value));
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException(label + " harus berupa angka bulat.");
         }
@@ -212,7 +217,7 @@ public abstract class LearningTablePage<T> extends JPanel implements AppShell.Re
 
     protected static double parseDecimal(String value, String label) {
         try {
-            return Double.parseDouble(value.trim());
+            return Double.parseDouble(blankIfNull(value));
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException(label + " harus berupa angka.");
         }

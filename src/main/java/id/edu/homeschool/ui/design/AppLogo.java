@@ -40,8 +40,12 @@ public final class AppLogo extends JComponent {
     private static final Color BAR_RIGHT_BOTTOM = new Color(0x43, 0x38, 0xCA);
     private static final Color RIBBON_LEFT = new Color(0x93, 0xC5, 0xFD);
     private static final Color RIBBON_RIGHT = new Color(0xA7, 0x8B, 0xFA);
-    private static final Color WORD_LEFT = Theme.DARK ? new Color(0xF4, 0xF7, 0xFC) : new Color(0x17, 0x25, 0x54);
-    private static final Color WORD_RIGHT = Theme.DARK ? new Color(0xA5, 0xB4, 0xFC) : new Color(0x3B, 0x82, 0xF6);
+    private static Color wordLeft() {
+        return Theme.DARK ? new Color(0xF4, 0xF7, 0xFC) : new Color(0x17, 0x25, 0x54);
+    }
+    private static Color wordRight() {
+        return Theme.DARK ? new Color(0xA5, 0xB4, 0xFC) : new Color(0x3B, 0x82, 0xF6);
+    }
 
     /** The wordmark shown next to the mark. */
     public static final String WORDMARK = "HomeLearn";
@@ -212,7 +216,7 @@ public final class AppLogo extends JComponent {
         int textWidth = metrics.stringWidth(WORDMARK);
         int textX = x + (width - textWidth) / 2;
         int textY = y + metrics.getAscent();
-        g.setPaint(new GradientPaint(textX, 0, WORD_LEFT, textX + textWidth, 0, WORD_RIGHT));
+        g.setPaint(new GradientPaint(textX, 0, wordLeft(), textX + textWidth, 0, wordRight()));
         g.drawString(WORDMARK, textX, textY);
     }
 

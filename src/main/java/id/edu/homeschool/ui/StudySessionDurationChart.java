@@ -3,6 +3,7 @@ package id.edu.homeschool.ui;
 import id.edu.homeschool.model.StudySession;
 import id.edu.homeschool.model.Subject;
 import id.edu.homeschool.service.LearningWorkspaceService;
+import id.edu.homeschool.ui.design.ChartStyle;
 import id.edu.homeschool.ui.design.EmptyState;
 import id.edu.homeschool.ui.design.Theme;
 import id.edu.homeschool.ui.design.Ui;
@@ -248,9 +249,37 @@ final class StudySessionDurationChart extends JPanel {
         private List<java.awt.Rectangle> barLocations = List.of();
         private String notice = "";
 
+        private int hovered = -1;
+
         DurationPlot() {
             setOpaque(false);
             setToolTipText("");
+            addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+                @Override
+                public void mouseMoved(MouseEvent event) {
+                    int index = indexAt(event.getPoint());
+                    if (index != hovered) {
+                        hovered = index;
+                        repaint();
+                    }
+                }
+            });
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseExited(MouseEvent event) {
+                    if (hovered != -1) {
+                        hovered = -1;
+                        repaint();
+                    }
+                }
+            });
+        }
+
+        private int indexAt(java.awt.Point point) {
+            for (int index = 0; index < barLocations.size(); index++) {
+                if (barLocations.get(index).contains(point)) return index;
+            }
+            return -1;
         }
 
         void setBuckets(List<Bucket> values) {
@@ -281,8 +310,7 @@ final class StudySessionDurationChart extends JPanel {
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            ChartStyle.prepare(g);
             g.setFont(Theme.FONT_10);
             int width = getWidth();
             int height = getHeight();
@@ -302,9 +330,7 @@ final class StudySessionDurationChart extends JPanel {
                 String label = value + " m";
                 g.setColor(Theme.TEXT_MUTED);
                 g.drawString(label, LEFT - metrics.stringWidth(label) - 8, y + metrics.getAscent() / 2);
-                g.setColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 70 : 175));
-                g.setStroke(new BasicStroke(1f));
-                g.drawLine(LEFT, y, width - RIGHT, y);
+                ChartStyle.guide(g, LEFT, width - RIGHT, y);
             }
 
             if (!buckets.isEmpty()) {
@@ -319,15 +345,19 @@ final class StudySessionDurationChart extends JPanel {
                     java.awt.Rectangle bar = new java.awt.Rectangle(center - barWidth / 2, barY, barWidth,
                             Math.max(3, barHeight));
                     locations.add(bar);
-                    g.setColor(Theme.ACCENT);
-                    g.fillRoundRect(bar.x, bar.y, bar.width, bar.height, Theme.RADIUS_SM, Theme.RADIUS_SM);
-                    if (buckets.size() <= 14) {
-                        String value = bucket.durationMinutes() + "m";
+                    boolean focus = hovered == index;
+                    int alpha = hovered < 0 || focus ? 255 : 110;
+                    if (focus) ChartStyle.glow(g, bar.x, bar.y, bar.width, bar.height, bar.width, Theme.ACCENT);
+                    g.setPaint(ChartStyle.barGradient(bar.y, bar.y + bar.height, alpha));
+                    g.fillRoundRect(bar.x, bar.y, bar.width, bar.height, bar.width, bar.width);
+                    String value = bucket.durationMinutes() + " menit";
+                    if (focus) {
+                        ChartStyle.pill(g, value, center, Math.max(TOP + metrics.getAscent() + 6, barY - 8), width);
+                    } else if (buckets.size() <= 14 && hovered < 0) {
                         g.setColor(Theme.TEXT);
-                        int labelX = Math.max(LEFT, Math.min(width - RIGHT - metrics.stringWidth(value),
-                                center - metrics.stringWidth(value) / 2));
-                        int labelY = Math.max(TOP + metrics.getAscent(), barY - 5);
-                        g.drawString(value, labelX, labelY);
+                        int labelX = Math.max(LEFT, Math.min(width - RIGHT - metrics.stringWidth(bucket.durationMinutes() + "m"),
+                                center - metrics.stringWidth(bucket.durationMinutes() + "m") / 2));
+                        g.drawString(bucket.durationMinutes() + "m", labelX, Math.max(TOP + metrics.getAscent(), barY - 5));
                     }
                     if (buckets.size() <= 14 || index == 0 || index == buckets.size() - 1 || index % 5 == 0) {
                         String date = bucket.startDate().format(DAY_LABEL);

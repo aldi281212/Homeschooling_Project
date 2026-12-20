@@ -13,7 +13,6 @@ import id.edu.homeschool.ui.design.Ui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,14 +22,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * History of task status changes, with these features:
@@ -239,15 +236,17 @@ public final class TaskHistoryPage extends JPanel implements AppShell.Refreshabl
             return;
         }
         String extension = format == TaskHistoryExporter.Format.CSV ? ".csv" : ".pdf";
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Simpan riwayat tugas");
-        chooser.setFileFilter(new FileNameExtensionFilter(
-                format == TaskHistoryExporter.Format.CSV ? "Berkas CSV (*.csv)" : "Berkas PDF (*.pdf)",
-                extension.substring(1)));
-        chooser.setSelectedFile(new File("riwayat-tugas-" + LocalDate.now() + extension));
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        // The native save dialog is used because Swing's file chooser repaints its drive and folder
+        // list with stale text when the cursor moves over it, which made the names overlap.
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        java.awt.FileDialog dialog = new java.awt.FileDialog(
+                owner instanceof java.awt.Frame frame ? frame : null, "Simpan riwayat tugas", java.awt.FileDialog.SAVE);
+        dialog.setFile("riwayat-tugas-" + LocalDate.now() + extension);
+        dialog.setFilenameFilter((directory, name) -> name.toLowerCase(Locale.ROOT).endsWith(extension));
+        dialog.setVisible(true);
+        if (dialog.getFile() == null) return;
 
-        Path target = chooser.getSelectedFile().toPath();
+        Path target = Path.of(dialog.getDirectory(), dialog.getFile());
         if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension)) {
             target = target.resolveSibling(target.getFileName() + extension);
         }

@@ -3,6 +3,7 @@ package id.edu.homeschool.ui;
 import id.edu.homeschool.model.Evaluation;
 import id.edu.homeschool.model.Subject;
 import id.edu.homeschool.service.LearningWorkspaceService;
+import id.edu.homeschool.ui.design.ChartStyle;
 import id.edu.homeschool.ui.design.EmptyState;
 import id.edu.homeschool.ui.design.Theme;
 import id.edu.homeschool.ui.design.Ui;
@@ -273,8 +274,7 @@ final class EvaluationTrendChart extends JPanel {
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            ChartStyle.prepare(g);
             g.setFont(Theme.FONT_10);
             int width = getWidth();
             int height = getHeight();
@@ -291,9 +291,7 @@ final class EvaluationTrendChart extends JPanel {
                 int y = TOP + (int) Math.round(chartHeight * (100 - tick) / 100.0);
                 String label = tick + "%";
                 g.drawString(label, LEFT - metrics.stringWidth(label) - 8, y + metrics.getAscent() / 2);
-                g.setColor(Theme.alpha(Theme.BORDER, Theme.DARK ? 70 : 175));
-                g.setStroke(new BasicStroke(1f));
-                g.drawLine(LEFT, y, width - RIGHT, y);
+                ChartStyle.guide(g, LEFT, width - RIGHT, y);
                 g.setColor(Theme.TEXT_MUTED);
             }
 
@@ -307,27 +305,23 @@ final class EvaluationTrendChart extends JPanel {
                     points.add(new java.awt.Point(x, y));
                 }
                 markerLocations = List.copyOf(points);
+                java.awt.geom.GeneralPath curve = ChartStyle.smoothPath(points);
+                ChartStyle.areaUnder(g, curve, points, TOP + chartHeight, TOP);
                 g.setColor(Theme.ACCENT);
-                g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                for (int index = 1; index < points.size(); index++) {
-                    java.awt.Point previous = points.get(index - 1);
-                    java.awt.Point current = points.get(index);
-                    g.drawLine(previous.x, previous.y, current.x, current.y);
-                }
+                g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.draw(curve);
                 for (int index = 0; index < points.size(); index++) {
                     java.awt.Point point = points.get(index);
+                    ChartStyle.glow(g, point.x - 6, point.y - 6, 12, 12, 12, Theme.ACCENT);
                     g.setColor(Theme.GLASS_SOLID);
                     g.fillOval(point.x - 5, point.y - 5, 10, 10);
                     g.setColor(Theme.DARK ? Theme.ACCENT : Theme.ACCENT_DEEP);
                     g.setStroke(new BasicStroke(2f));
                     g.drawOval(point.x - 5, point.y - 5, 10, 10);
                     if (evaluations.size() <= 12) {
-                        g.setColor(Theme.TEXT);
                         String value = String.format(Locale.ROOT, "%.0f%%", evaluations.get(index).getPercentage());
-                        int labelX = Math.max(LEFT, Math.min(width - RIGHT - metrics.stringWidth(value),
-                                point.x - metrics.stringWidth(value) / 2));
-                        int labelY = point.y < TOP + 22 ? point.y + 18 : point.y - 9;
-                        g.drawString(value, labelX, labelY);
+                        int labelY = point.y < TOP + 22 ? point.y + 30 : point.y - 14;
+                        ChartStyle.pill(g, value, point.x, labelY, width);
                     }
                 }
                 Evaluation first = evaluations.getFirst();

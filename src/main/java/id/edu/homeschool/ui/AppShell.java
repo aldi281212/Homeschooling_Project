@@ -217,6 +217,7 @@ public final class AppShell extends JPanel {
 
         topBar.setIdentity(TopBar.accountChip(workspace.session().name(),
                 workspace.session().role() == AccountRole.PENGAJAR ? "Pengajar" : "Siswa"));
+        topBar.addRight(id.edu.homeschool.ui.design.ThemeToggle.create());
         javax.swing.JButton logout = TopBar.logoutButton();
         logout.addActionListener(event -> onLogout.run());
         topBar.addRight(logout);

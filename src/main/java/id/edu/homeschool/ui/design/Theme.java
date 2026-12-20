@@ -24,213 +24,316 @@ import java.util.Set;
  */
 public final class Theme {
 
-    /** Requested appearance; {@code dark} unless {@code -Dhomelearn.theme=light} is set. */
-    private static final String MODE = System.getProperty("homelearn.theme", "dark").toLowerCase(Locale.ROOT);
-    /** True when the dark palette is active. */
-    public static final boolean DARK = !MODE.equals("light");
+    /** Key of the saved appearance in the user's preferences. */
+    private static final String THEME_KEY = "tema";
+
+    /**
+     * True when the dark palette is active. The user can switch it at runtime with {@link #setDark},
+     * and the choice is remembered. Without a saved choice the system property
+     * {@code -Dhomelearn.theme=light} or {@code dark} decides, and dark is the default.
+     */
+    public static boolean DARK = initialDark();
+
+    private static boolean initialDark() {
+        try {
+            String saved = java.util.prefs.Preferences.userNodeForPackage(Theme.class).get(THEME_KEY, null);
+            if (saved != null) return !"light".equals(saved);
+        } catch (RuntimeException ignored) {
+            // Preferences that cannot be read fall back to the system property below.
+        }
+        return !System.getProperty("homelearn.theme", "dark").toLowerCase(Locale.ROOT).equals("light");
+    }
+
+    /**
+     * Switches between the light and the dark palette and remembers the choice. Pages that were
+     * already built keep their old colours, so the window has to be built again afterwards.
+     */
+    public static void setDark(boolean dark) {
+        DARK = dark;
+        palette();
+        try {
+            java.util.prefs.Preferences.userNodeForPackage(Theme.class).put(THEME_KEY, dark ? "dark" : "light");
+        } catch (RuntimeException ignored) {
+            // Without preferences the choice lasts until the application closes.
+        }
+    }
+
+    /** Top colour of the application background gradient. */
+    public static Color CANVAS_TOP;
+    /** Bottom colour of the application background gradient. */
+    public static Color CANVAS_BOTTOM;
+    /** Primary ambient bloom of the canvas (indigo / ice blue). */
+    public static Color CANVAS_GLOW_A;
+    /** Secondary ambient bloom of the canvas (violet / lavender). */
+    public static Color CANVAS_GLOW_B;
+    /** Cool counter-light that keeps the composition from turning monochrome. */
+    public static Color CANVAS_GLOW_C;
+    /** Vignette painted over the canvas edges to focus the centre of the window. */
+    public static Color CANVAS_VIGNETTE;
+    /** Standard frosted surface used for cards, sidebars and bars. */
+    public static Color GLASS;
+    /** Slightly denser frosted surface used for the large entry surfaces. */
+    public static Color GLASS_CARD;
+    /** Denser frosted surface used where content readability matters most. */
+    public static Color GLASS_SOLID;
+    /** Table body background; almost opaque so text never fights the gradient. */
+    public static Color GLASS_TABLE;
+    /** Alternating table row tint. */
+    public static Color GLASS_ROW_ALT;
+    /** Luminous inner specular edge of a glass surface. */
+    public static Color GLASS_EDGE;
+    /** Outer hairline that separates a glass surface from the canvas. */
+    public static Color GLASS_OUTLINE;
+    /** Slightly brighter surface used for the hovered state of a card. */
+    public static Color GLASS_HOVER;
+    /** Selected or emphasised surface, for example the active navigation pill. */
+    public static Color GLASS_STRONG;
+    /** Soft ambient shadow cast by floating surfaces. */
+    public static Color SHADOW;
+    /** Ice-blue tint used for the soft background bloom. */
+    public static Color ICE;
+    /** Lavender tint used for the soft background bloom. */
+    public static Color LAVENDER;
+    /** Near opaque surface used behind popups and dense content. */
+    public static Color SURFACE;
+    /** Body of an unfocused input. */
+    public static Color FIELD;
+    /** Body of a focused input. */
+    public static Color FIELD_FOCUS;
+    /** Header band of a data table. */
+    public static Color TABLE_HEADER;
+    /** Row tint under the pointer. */
+    public static Color ROW_HOVER;
+    /** Row tint of the selected record. */
+    public static Color ROW_SELECTED;
+    /** White specular line painted on top of a glass shape. */
+    public static Color SHEEN;
+    /** Subtle border. */
+    public static Color BORDER;
+    public static Color BORDER_STRONG;
+    /** Primary text, high contrast on both palettes. */
+    public static Color TEXT;
+    /** Secondary text for subtitles, labels and hints. */
+    public static Color TEXT_MUTED;
+    /** Subtle text for placeholders and inactive captions. */
+    public static Color TEXT_SUBTLE;
+    /** Primary indigo accent. */
+    public static Color ACCENT;
+    /** Deep indigo paired with the primary accent in restrained gradients. */
+    public static Color ACCENT_DEEP;
+    /** Lavender accent for luminous highlights and blooms. */
+    public static Color ACCENT_LAVENDER;
+    public static Color ACCENT_HOVER;
+    public static Color ACCENT_PRESSED;
+    public static Color ACCENT_SOFT;
+    public static Color ACCENT_BORDER;
+    /** Top stop of the primary action gradient. */
+    public static Color ACCENT_TOP;
+    /** Bottom stop of the primary action gradient. */
+    public static Color ACCENT_BOTTOM;
+    /** Soft glow around a primary action or the active navigation entry. */
+    public static Color GLOW;
+    public static Color SUCCESS;
+    public static Color SUCCESS_SOFT;
+    public static Color SUCCESS_BORDER;
+    public static Color WARNING;
+    public static Color WARNING_SOFT;
+    public static Color WARNING_BORDER;
+    public static Color DANGER;
+    public static Color DANGER_SOFT;
+    public static Color DANGER_BORDER;
+    public static Color INFO;
+    public static Color INFO_SOFT;
+    public static Color INFO_BORDER;
+    /** Neutral status tone used for archived or already consumed records. */
+    public static Color NEUTRAL;
+    /** Soft background of the neutral pill. */
+    public static Color NEUTRAL_SOFT;
+    public static Color NEUTRAL_BORDER;
+    public static Color TINT_INDIGO;
+    public static Color TINT_SKY;
+    public static Color TINT_TEAL;
+    public static Color TINT_VIOLET;
+    public static Color TINT_AMBER;
+    public static Color TINT_ROSE;
+    /** Colour of the focus ring that marks the keyboard focus of a control. */
+    public static Color FOCUS;
+    /** The solid colour behind table bodies: the table surface flattened onto the canvas. */
+    public static Color TABLE_BASE;
+
+    /** Assigns every palette colour from {@link #DARK}; called at start and on every switch. */
+    private static void palette() {
+        CANVAS_TOP = DARK
+            ? new Color(0x06, 0x09, 0x11) : new Color(0xF7, 0xF9, 0xFF);
+        CANVAS_BOTTOM = DARK
+            ? new Color(0x0B, 0x11, 0x20) : new Color(0xED, 0xF1, 0xFA);
+        CANVAS_GLOW_A = DARK
+            ? new Color(0x4F, 0x46, 0xE5, 74) : new Color(0x3B, 0x82, 0xF6, 46);
+        CANVAS_GLOW_B = DARK
+            ? new Color(0x8B, 0x5C, 0xF6, 66) : new Color(0x8B, 0x5C, 0xF6, 40);
+        CANVAS_GLOW_C = DARK
+            ? new Color(0x22, 0xD3, 0xEE, 34) : new Color(0x06, 0xB6, 0xD4, 30);
+        CANVAS_VIGNETTE = DARK
+            ? new Color(0x00, 0x00, 0x00, 92) : new Color(0x1E, 0x29, 0x3B, 18);
+        GLASS = DARK
+            ? new Color(255, 255, 255, 14) : new Color(255, 255, 255, 205);
+        GLASS_CARD = DARK
+            ? new Color(255, 255, 255, 22) : new Color(255, 255, 255, 226);
+        GLASS_SOLID = DARK
+            ? new Color(0x0C, 0x12, 0x20, 228) : new Color(255, 255, 255, 242);
+        GLASS_TABLE = DARK
+            ? new Color(0x09, 0x0E, 0x1A, 235) : new Color(255, 255, 255, 246);
+        GLASS_ROW_ALT = DARK
+            ? new Color(255, 255, 255, 7) : new Color(0xF4, 0xF7, 0xFD, 235);
+        GLASS_EDGE = DARK
+            ? new Color(255, 255, 255, 54) : new Color(255, 255, 255, 235);
+        GLASS_OUTLINE = DARK
+            ? new Color(255, 255, 255, 30) : new Color(0xCB, 0xD5, 0xE8, 190);
+        GLASS_HOVER = DARK
+            ? new Color(255, 255, 255, 34) : new Color(255, 255, 255, 235);
+        GLASS_STRONG = DARK
+            ? new Color(255, 255, 255, 46) : new Color(0xEE, 0xF2, 0xFF, 235);
+        SHADOW = DARK
+            ? new Color(0x00, 0x00, 0x00, 140) : new Color(0x1E, 0x29, 0x3B, 30);
+        ICE = DARK
+            ? new Color(0x38, 0xBD, 0xF8, 34) : new Color(0x3B, 0x82, 0xF6, 70);
+        LAVENDER = DARK
+            ? new Color(0x8B, 0x5C, 0xF6, 40) : new Color(0x8B, 0x5C, 0xF6, 60);
+        SURFACE = DARK
+            ? new Color(0x0D, 0x15, 0x26) : new Color(255, 255, 255, 250);
+        FIELD = DARK
+            ? new Color(255, 255, 255, 16) : new Color(255, 255, 255, 235);
+        FIELD_FOCUS = DARK
+            ? new Color(255, 255, 255, 24) : new Color(255, 255, 255, 250);
+        TABLE_HEADER = DARK
+            ? new Color(255, 255, 255, 10) : new Color(0xF1, 0xF5, 0xFB, 235);
+        ROW_HOVER = DARK
+            ? new Color(0x7C, 0x8C, 0xFF, 18) : new Color(0x4F, 0x6B, 0xFF, 14);
+        ROW_SELECTED = DARK
+            ? new Color(0x7C, 0x8C, 0xFF, 40) : new Color(0x4F, 0x6B, 0xFF, 30);
+        SHEEN = DARK
+            ? new Color(255, 255, 255, 120) : new Color(255, 255, 255, 210);
+        BORDER = DARK
+            ? new Color(0x94, 0xA3, 0xB8, 40) : new Color(0xDC, 0xE4, 0xF2);
+        BORDER_STRONG = DARK
+            ? new Color(0x81, 0x8C, 0xF8, 80) : new Color(0xC7, 0xD2, 0xFE);
+        TEXT = DARK
+            ? new Color(0xF4, 0xF7, 0xFC) : new Color(0x10, 0x1B, 0x33);
+        TEXT_MUTED = DARK
+            ? new Color(0xA6, 0xB4, 0xC9) : new Color(0x5B, 0x6B, 0x84);
+        TEXT_SUBTLE = DARK
+            ? new Color(0x6C, 0x7C, 0x93) : new Color(0x8B, 0x99, 0xAD);
+        ACCENT = DARK
+            ? new Color(0x7C, 0x8C, 0xFF) : new Color(0x4F, 0x6B, 0xFF);
+        ACCENT_DEEP = DARK
+            ? new Color(0x4F, 0x46, 0xE5) : new Color(0x37, 0x30, 0xA3);
+        ACCENT_LAVENDER = DARK
+            ? new Color(0xC4, 0xB5, 0xFD) : new Color(0x8B, 0x5C, 0xF6);
+        ACCENT_HOVER = DARK
+            ? new Color(0x97, 0xA3, 0xFF) : new Color(0x3D, 0x5A, 0xF0);
+        ACCENT_PRESSED = DARK
+            ? new Color(0x43, 0x38, 0xCA) : new Color(0x2E, 0x46, 0xC9);
+        ACCENT_SOFT = DARK
+            ? new Color(0x63, 0x66, 0xF1, 40) : new Color(0xEE, 0xF2, 0xFF);
+        ACCENT_BORDER = DARK
+            ? new Color(0x81, 0x8C, 0xF8, 110) : new Color(0xC7, 0xD2, 0xFE);
+        ACCENT_TOP = DARK
+            ? new Color(0x8B, 0x93, 0xFF) : new Color(0x6D, 0x86, 0xFF);
+        ACCENT_BOTTOM = DARK
+            ? new Color(0x5B, 0x4B, 0xE0) : new Color(0x43, 0x38, 0xCA);
+        GLOW = DARK
+            ? new Color(0x63, 0x66, 0xF1, 70) : new Color(0x4F, 0x6B, 0xFF, 50);
+        SUCCESS = DARK
+            ? new Color(0x34, 0xD3, 0x99) : new Color(0x05, 0x96, 0x69);
+        SUCCESS_SOFT = DARK
+            ? new Color(0x10, 0xB9, 0x81, 36) : new Color(0xEC, 0xFD, 0xF5);
+        SUCCESS_BORDER = DARK
+            ? new Color(0x34, 0xD3, 0x99, 80) : new Color(0xA7, 0xF3, 0xD0);
+        WARNING = DARK
+            ? new Color(0xFB, 0xBF, 0x24) : new Color(0xD9, 0x77, 0x06);
+        WARNING_SOFT = DARK
+            ? new Color(0xF5, 0x9E, 0x0B, 34) : new Color(0xFF, 0xFB, 0xEB);
+        WARNING_BORDER = DARK
+            ? new Color(0xFB, 0xBF, 0x24, 80) : new Color(0xFD, 0xE6, 0x8A);
+        DANGER = DARK
+            ? new Color(0xFB, 0x71, 0x85) : new Color(0xE1, 0x1D, 0x48);
+        DANGER_SOFT = DARK
+            ? new Color(0xF4, 0x3F, 0x5E, 36) : new Color(0xFF, 0xF1, 0xF4);
+        DANGER_BORDER = DARK
+            ? new Color(0xFB, 0x71, 0x85, 85) : new Color(0xFE, 0xCD, 0xD3);
+        INFO = DARK
+            ? new Color(0x60, 0xA5, 0xFA) : new Color(0x25, 0x63, 0xEB);
+        INFO_SOFT = DARK
+            ? new Color(0x3B, 0x82, 0xF6, 34) : new Color(0xEF, 0xF6, 0xFF);
+        INFO_BORDER = DARK
+            ? new Color(0x60, 0xA5, 0xFA, 80) : new Color(0xBF, 0xDB, 0xFE);
+        NEUTRAL = DARK
+            ? new Color(0x94, 0xA3, 0xB8) : new Color(0x64, 0x74, 0x8B);
+        NEUTRAL_SOFT = DARK
+            ? new Color(0x94, 0xA3, 0xB8, 24) : new Color(0xF1, 0xF5, 0xF9);
+        NEUTRAL_BORDER = DARK
+            ? new Color(0x94, 0xA3, 0xB8, 50) : new Color(0xE2, 0xE8, 0xF0);
+        TINT_INDIGO = DARK
+            ? new Color(0xA5, 0xB4, 0xFC) : new Color(0x43, 0x38, 0xCA);
+        TINT_SKY = DARK
+            ? new Color(0x67, 0xE8, 0xF9) : new Color(0x02, 0x84, 0xC7);
+        TINT_TEAL = DARK
+            ? new Color(0x5E, 0xEA, 0xD4) : new Color(0x0D, 0x94, 0x88);
+        TINT_VIOLET = DARK
+            ? new Color(0xC4, 0xB5, 0xFD) : new Color(0x7C, 0x3A, 0xED);
+        TINT_AMBER = DARK
+            ? new Color(0xFC, 0xD3, 0x4D) : new Color(0xD9, 0x77, 0x06);
+        TINT_ROSE = DARK
+            ? new Color(0xFD, 0xA4, 0xAF) : new Color(0xE1, 0x1D, 0x48);
+        FOCUS = DARK
+            ? new Color(0x81, 0x8C, 0xF8) : new Color(0x4F, 0x6B, 0xFF);
+        TABLE_BASE = DARK ? new Color(0x09, 0x0E, 0x1A) : new Color(0xFF, 0xFF, 0xFF);
+    }
+
+    static {
+        palette();
+    }
 
     /* ---------- canvas ---------- */
 
-    /** Top colour of the application background gradient. */
-    public static final Color CANVAS_TOP = DARK
-            ? new Color(0x06, 0x09, 0x11) : new Color(0xF7, 0xF9, 0xFF);
-    /** Bottom colour of the application background gradient. */
-    public static final Color CANVAS_BOTTOM = DARK
-            ? new Color(0x0B, 0x11, 0x20) : new Color(0xED, 0xF1, 0xFA);
     /**
      * Fully transparent canvas colour. Panels painted with it keep the gradient behind them
      * visible, which is what gives the layered glass composition its depth.
      */
     public static final Color CANVAS = new Color(0, 0, 0, 0);
 
-    /** Primary ambient bloom of the canvas (indigo / ice blue). */
-    public static final Color CANVAS_GLOW_A = DARK
-            ? new Color(0x4F, 0x46, 0xE5, 74) : new Color(0x3B, 0x82, 0xF6, 46);
-    /** Secondary ambient bloom of the canvas (violet / lavender). */
-    public static final Color CANVAS_GLOW_B = DARK
-            ? new Color(0x8B, 0x5C, 0xF6, 66) : new Color(0x8B, 0x5C, 0xF6, 40);
-    /** Cool counter-light that keeps the composition from turning monochrome. */
-    public static final Color CANVAS_GLOW_C = DARK
-            ? new Color(0x22, 0xD3, 0xEE, 34) : new Color(0x06, 0xB6, 0xD4, 30);
-    /** Vignette painted over the canvas edges to focus the centre of the window. */
-    public static final Color CANVAS_VIGNETTE = DARK
-            ? new Color(0x00, 0x00, 0x00, 92) : new Color(0x1E, 0x29, 0x3B, 18);
 
     /* ---------- glass surfaces ---------- */
 
-    /** Standard frosted surface used for cards, sidebars and bars. */
-    public static final Color GLASS = DARK
-            ? new Color(255, 255, 255, 14) : new Color(255, 255, 255, 205);
-    /** Slightly denser frosted surface used for the large entry surfaces. */
-    public static final Color GLASS_CARD = DARK
-            ? new Color(255, 255, 255, 22) : new Color(255, 255, 255, 226);
-    /** Denser frosted surface used where content readability matters most. */
-    public static final Color GLASS_SOLID = DARK
-            ? new Color(0x0C, 0x12, 0x20, 228) : new Color(255, 255, 255, 242);
-    /** Table body background; almost opaque so text never fights the gradient. */
-    public static final Color GLASS_TABLE = DARK
-            ? new Color(0x09, 0x0E, 0x1A, 235) : new Color(255, 255, 255, 246);
-    /** Alternating table row tint. */
-    public static final Color GLASS_ROW_ALT = DARK
-            ? new Color(255, 255, 255, 7) : new Color(0xF4, 0xF7, 0xFD, 235);
-    /** Luminous inner specular edge of a glass surface. */
-    public static final Color GLASS_EDGE = DARK
-            ? new Color(255, 255, 255, 54) : new Color(255, 255, 255, 235);
-    /** Outer hairline that separates a glass surface from the canvas. */
-    public static final Color GLASS_OUTLINE = DARK
-            ? new Color(255, 255, 255, 30) : new Color(0xCB, 0xD5, 0xE8, 190);
-    /** Slightly brighter surface used for the hovered state of a card. */
-    public static final Color GLASS_HOVER = DARK
-            ? new Color(255, 255, 255, 34) : new Color(255, 255, 255, 235);
-    /** Selected or emphasised surface, for example the active navigation pill. */
-    public static final Color GLASS_STRONG = DARK
-            ? new Color(255, 255, 255, 46) : new Color(0xEE, 0xF2, 0xFF, 235);
-    /** Soft ambient shadow cast by floating surfaces. */
-    public static final Color SHADOW = DARK
-            ? new Color(0x00, 0x00, 0x00, 140) : new Color(0x1E, 0x29, 0x3B, 30);
-    /** Ice-blue tint used for the soft background bloom. */
-    public static final Color ICE = DARK
-            ? new Color(0x38, 0xBD, 0xF8, 34) : new Color(0x3B, 0x82, 0xF6, 70);
-    /** Lavender tint used for the soft background bloom. */
-    public static final Color LAVENDER = DARK
-            ? new Color(0x8B, 0x5C, 0xF6, 40) : new Color(0x8B, 0x5C, 0xF6, 60);
 
     /* ---------- readable solid surfaces ---------- */
 
-    /** Near opaque surface used behind popups and dense content. */
-    public static final Color SURFACE = DARK
-            ? new Color(0x0D, 0x15, 0x26) : new Color(255, 255, 255, 250);
     /** Sidebar placeholder; the sidebar paints its own glass surface. */
     public static final Color SIDEBAR = new Color(255, 255, 255, 0);
 
     /* ---------- fields and rows ---------- */
 
-    /** Body of an unfocused input. */
-    public static final Color FIELD = DARK
-            ? new Color(255, 255, 255, 16) : new Color(255, 255, 255, 235);
-    /** Body of a focused input. */
-    public static final Color FIELD_FOCUS = DARK
-            ? new Color(255, 255, 255, 24) : new Color(255, 255, 255, 250);
-    /** Header band of a data table. */
-    public static final Color TABLE_HEADER = DARK
-            ? new Color(255, 255, 255, 10) : new Color(0xF1, 0xF5, 0xFB, 235);
-    /** Row tint under the pointer. */
-    public static final Color ROW_HOVER = DARK
-            ? new Color(0x7C, 0x8C, 0xFF, 18) : new Color(0x4F, 0x6B, 0xFF, 14);
-    /** Row tint of the selected record. */
-    public static final Color ROW_SELECTED = DARK
-            ? new Color(0x7C, 0x8C, 0xFF, 40) : new Color(0x4F, 0x6B, 0xFF, 30);
-    /** White specular line painted on top of a glass shape. */
-    public static final Color SHEEN = DARK
-            ? new Color(255, 255, 255, 120) : new Color(255, 255, 255, 210);
 
     /* ---------- lines ---------- */
 
-    /** Subtle border. */
-    public static final Color BORDER = DARK
-            ? new Color(0x94, 0xA3, 0xB8, 40) : new Color(0xDC, 0xE4, 0xF2);
-    public static final Color BORDER_STRONG = DARK
-            ? new Color(0x81, 0x8C, 0xF8, 80) : new Color(0xC7, 0xD2, 0xFE);
 
     /* ---------- text ---------- */
 
-    /** Primary text, high contrast on both palettes. */
-    public static final Color TEXT = DARK
-            ? new Color(0xF4, 0xF7, 0xFC) : new Color(0x10, 0x1B, 0x33);
-    /** Secondary text for subtitles, labels and hints. */
-    public static final Color TEXT_MUTED = DARK
-            ? new Color(0xA6, 0xB4, 0xC9) : new Color(0x5B, 0x6B, 0x84);
-    /** Subtle text for placeholders and inactive captions. */
-    public static final Color TEXT_SUBTLE = DARK
-            ? new Color(0x6C, 0x7C, 0x93) : new Color(0x8B, 0x99, 0xAD);
     public static final Color TEXT_ON_ACCENT = Color.WHITE;
 
     /* ---------- accent ---------- */
 
-    /** Primary indigo accent. */
-    public static final Color ACCENT = DARK
-            ? new Color(0x7C, 0x8C, 0xFF) : new Color(0x4F, 0x6B, 0xFF);
-    /** Deep indigo paired with the primary accent in restrained gradients. */
-    public static final Color ACCENT_DEEP = DARK
-            ? new Color(0x4F, 0x46, 0xE5) : new Color(0x37, 0x30, 0xA3);
-    /** Lavender accent for luminous highlights and blooms. */
-    public static final Color ACCENT_LAVENDER = DARK
-            ? new Color(0xC4, 0xB5, 0xFD) : new Color(0x8B, 0x5C, 0xF6);
-    public static final Color ACCENT_HOVER = DARK
-            ? new Color(0x97, 0xA3, 0xFF) : new Color(0x3D, 0x5A, 0xF0);
-    public static final Color ACCENT_PRESSED = DARK
-            ? new Color(0x43, 0x38, 0xCA) : new Color(0x2E, 0x46, 0xC9);
-    public static final Color ACCENT_SOFT = DARK
-            ? new Color(0x63, 0x66, 0xF1, 40) : new Color(0xEE, 0xF2, 0xFF);
-    public static final Color ACCENT_BORDER = DARK
-            ? new Color(0x81, 0x8C, 0xF8, 110) : new Color(0xC7, 0xD2, 0xFE);
-    /** Top stop of the primary action gradient. */
-    public static final Color ACCENT_TOP = DARK
-            ? new Color(0x8B, 0x93, 0xFF) : new Color(0x6D, 0x86, 0xFF);
-    /** Bottom stop of the primary action gradient. */
-    public static final Color ACCENT_BOTTOM = DARK
-            ? new Color(0x5B, 0x4B, 0xE0) : new Color(0x43, 0x38, 0xCA);
-    /** Soft glow around a primary action or the active navigation entry. */
-    public static final Color GLOW = DARK
-            ? new Color(0x63, 0x66, 0xF1, 70) : new Color(0x4F, 0x6B, 0xFF, 50);
 
     /* ---------- status ---------- */
 
-    public static final Color SUCCESS = DARK
-            ? new Color(0x34, 0xD3, 0x99) : new Color(0x05, 0x96, 0x69);
-    public static final Color SUCCESS_SOFT = DARK
-            ? new Color(0x10, 0xB9, 0x81, 36) : new Color(0xEC, 0xFD, 0xF5);
-    public static final Color SUCCESS_BORDER = DARK
-            ? new Color(0x34, 0xD3, 0x99, 80) : new Color(0xA7, 0xF3, 0xD0);
 
-    public static final Color WARNING = DARK
-            ? new Color(0xFB, 0xBF, 0x24) : new Color(0xD9, 0x77, 0x06);
-    public static final Color WARNING_SOFT = DARK
-            ? new Color(0xF5, 0x9E, 0x0B, 34) : new Color(0xFF, 0xFB, 0xEB);
-    public static final Color WARNING_BORDER = DARK
-            ? new Color(0xFB, 0xBF, 0x24, 80) : new Color(0xFD, 0xE6, 0x8A);
 
-    public static final Color DANGER = DARK
-            ? new Color(0xFB, 0x71, 0x85) : new Color(0xE1, 0x1D, 0x48);
-    public static final Color DANGER_SOFT = DARK
-            ? new Color(0xF4, 0x3F, 0x5E, 36) : new Color(0xFF, 0xF1, 0xF4);
-    public static final Color DANGER_BORDER = DARK
-            ? new Color(0xFB, 0x71, 0x85, 85) : new Color(0xFE, 0xCD, 0xD3);
 
-    public static final Color INFO = DARK
-            ? new Color(0x60, 0xA5, 0xFA) : new Color(0x25, 0x63, 0xEB);
-    public static final Color INFO_SOFT = DARK
-            ? new Color(0x3B, 0x82, 0xF6, 34) : new Color(0xEF, 0xF6, 0xFF);
-    public static final Color INFO_BORDER = DARK
-            ? new Color(0x60, 0xA5, 0xFA, 80) : new Color(0xBF, 0xDB, 0xFE);
 
-    /** Neutral status tone used for archived or already consumed records. */
-    public static final Color NEUTRAL = DARK
-            ? new Color(0x94, 0xA3, 0xB8) : new Color(0x64, 0x74, 0x8B);
-    /** Soft background of the neutral pill. */
-    public static final Color NEUTRAL_SOFT = DARK
-            ? new Color(0x94, 0xA3, 0xB8, 24) : new Color(0xF1, 0xF5, 0xF9);
-    public static final Color NEUTRAL_BORDER = DARK
-            ? new Color(0x94, 0xA3, 0xB8, 50) : new Color(0xE2, 0xE8, 0xF0);
 
     /* ---------- accents used by the summary icons ---------- */
 
-    public static final Color TINT_INDIGO = DARK
-            ? new Color(0xA5, 0xB4, 0xFC) : new Color(0x43, 0x38, 0xCA);
-    public static final Color TINT_SKY = DARK
-            ? new Color(0x67, 0xE8, 0xF9) : new Color(0x02, 0x84, 0xC7);
-    public static final Color TINT_TEAL = DARK
-            ? new Color(0x5E, 0xEA, 0xD4) : new Color(0x0D, 0x94, 0x88);
-    public static final Color TINT_VIOLET = DARK
-            ? new Color(0xC4, 0xB5, 0xFD) : new Color(0x7C, 0x3A, 0xED);
-    public static final Color TINT_AMBER = DARK
-            ? new Color(0xFC, 0xD3, 0x4D) : new Color(0xD9, 0x77, 0x06);
-    public static final Color TINT_ROSE = DARK
-            ? new Color(0xFD, 0xA4, 0xAF) : new Color(0xE1, 0x1D, 0x48);
 
-    /** Colour of the focus ring that marks the keyboard focus of a control. */
-    public static final Color FOCUS = DARK
-            ? new Color(0x81, 0x8C, 0xF8) : new Color(0x4F, 0x6B, 0xFF);
 
     /* ---------- typography ---------- */
 
@@ -314,8 +417,6 @@ public final class Theme {
         return new Color(red, green, blue);
     }
 
-    /** The solid colour behind table bodies: the table surface flattened onto the canvas. */
-    public static final Color TABLE_BASE = DARK ? new Color(0x09, 0x0E, 0x1A) : new Color(0xFF, 0xFF, 0xFF);
 
     /** Mixes the colour towards white. */
     public static Color lighten(Color color, float amount) {

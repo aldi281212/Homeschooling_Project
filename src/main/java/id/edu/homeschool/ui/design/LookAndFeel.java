@@ -35,7 +35,9 @@ public final class LookAndFeel {
             put("ComboBox.disabledBackground", new Color(0, 0, 0, 0));
             put("ComboBox.foreground", Theme.TEXT);
             put("ComboBox.disabledForeground", Theme.TEXT_SUBTLE);
-            put("ComboBox.selectionBackground", Theme.alpha(Theme.ACCENT, 34));
+            // Popup rows are painted on solid colours only. A translucent row let the text of the
+            // previous paint show through, so the same name looked printed twice while hovering.
+            put("ComboBox.selectionBackground", solidRow());
             put("ComboBox.selectionForeground", Theme.TEXT);
             put("ComboBox.buttonBackground", new Color(0, 0, 0, 0));
             put("ComboBox.buttonDarkShadow", Theme.TEXT_MUTED);
@@ -45,11 +47,12 @@ public final class LookAndFeel {
             put("ComboBox.squareButton", Boolean.FALSE);
 
             // The popup list of the dropdown uses the same palette as the tables.
-            put("List.background", Theme.SURFACE);
+            put("List.background", solidSurface());
             put("List.foreground", Theme.TEXT);
-            put("List.selectionBackground", Theme.alpha(Theme.ACCENT, 34));
+            put("List.selectionBackground", solidRow());
             put("List.selectionForeground", Theme.TEXT);
-            put("List.focusBackground", Theme.alpha(Theme.ACCENT, 34));
+            put("List.focusBackground", solidRow());
+            put("List.border", javax.swing.BorderFactory.createEmptyBorder());
 
             put("ScrollBar.background", new Color(0, 0, 0, 0));
             put("ScrollBar.thumb", Theme.alpha(Theme.TEXT_SUBTLE, 120));
@@ -69,6 +72,16 @@ public final class LookAndFeel {
         } catch (RuntimeException ignored) {
             // A restricted environment keeps the platform defaults; the painted parts still work.
         }
+    }
+
+    /** The popup surface without transparency, used by lists, combo popups and file choosers. */
+    static Color solidSurface() {
+        return Theme.over(Theme.SURFACE, Theme.TABLE_BASE);
+    }
+
+    /** The highlighted row: the accent tint blended onto the solid surface. */
+    static Color solidRow() {
+        return Theme.over(Theme.alpha(Theme.ACCENT, 34), solidSurface());
     }
 
     private static void put(String key, Object value) {

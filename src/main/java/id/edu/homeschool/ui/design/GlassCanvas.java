@@ -15,6 +15,11 @@ import javax.swing.JPanel;
 public final class GlassCanvas extends JPanel {
 
     private BufferedImage cache;
+
+    /** Forgets the painted background so the next paint uses the current palette. */
+    public void invalidateCache() {
+        cache = null;
+    }
     private int cacheWidth;
     private int cacheHeight;
 

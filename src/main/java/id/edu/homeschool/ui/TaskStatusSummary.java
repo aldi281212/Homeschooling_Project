@@ -4,7 +4,7 @@ import id.edu.homeschool.model.LearningTask;
 import id.edu.homeschool.service.LearningWorkspaceService;
 import id.edu.homeschool.ui.design.Theme;
 import id.edu.homeschool.ui.design.Ui;
-import id.edu.homeschool.ui.design.ProgressTrack;
+import id.edu.homeschool.ui.design.SegmentBar;
 import id.edu.homeschool.ui.design.StatusBadge;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -25,7 +25,7 @@ final class TaskStatusSummary extends JPanel {
     private final JLabel summary = Ui.muted("Status tugas saat ini.");
     private final JPanel statuses = Ui.transparent(new FlowLayout(FlowLayout.LEFT, Theme.SPACE_2, 0));
     private final JPanel body = Ui.transparent(new BorderLayout(0, Theme.SPACE_2));
-    private final ProgressTrack progress = new ProgressTrack();
+    private final SegmentBar progress = new SegmentBar();
     private int completed;
     private int pending;
     private int overdue;
@@ -79,7 +79,9 @@ final class TaskStatusSummary extends JPanel {
             }
             int percentage = (int) Math.round(completed * 100.0 / total);
             summary.setText(completed + " dari " + total + " tugas selesai (" + percentage + "%).");
-            progress.setProgress(completed, total, Theme.SUCCESS);
+            progress.setSegments(new int[]{completed, pending, overdue},
+                    new java.awt.Color[]{Theme.SUCCESS, Theme.ACCENT_TOP, Theme.DANGER},
+                    new java.awt.Color[]{Theme.SUCCESS, Theme.ACCENT_BOTTOM, Theme.DANGER});
             statuses.add(statusBadge("Selesai: " + completed, "Selesai"));
             statuses.add(statusBadge("Belum selesai: " + pending, "Belum selesai"));
             statuses.add(statusBadge("Terlambat: " + overdue, "Terlambat"));
@@ -99,7 +101,7 @@ final class TaskStatusSummary extends JPanel {
 
     private void showMessage(String message) {
         summary.setText(message);
-        progress.setProgress(0, 0, Theme.SUCCESS);
+        progress.setSegments(new int[0], new java.awt.Color[0], new java.awt.Color[0]);
         statuses.removeAll();
         revalidate();
         repaint();
