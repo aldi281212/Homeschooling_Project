@@ -547,7 +547,7 @@ public final class DemoDataService {
 
     private static final List<StudentPlan> STUDENT_PLANS = List.of(
             new StudentPlan("dimas@demo.test", new int[]{0, 1, 4, 5, 8, 9}, Set.of(1, 4, 9), 0,
-                    new int[]{0, 2, 6, 7},
+                    new int[]{0, 1, 2, 3, 6, 7},
                     List.of(
                             new EvaluationSeed("Matematika", -6, 95, 100,
                                     "Operasi persamaan linear sudah sangat rapi. Tingkatkan kecepatan menulis langkah."),
@@ -558,11 +558,14 @@ public final class DemoDataService {
                             new EvaluationSeed("Bahasa Inggris", -2, 70, 100,
                                     "Kosakata rumah masih terbatas. Perbanyak latihan membaca teks deskriptif."),
                             new EvaluationSeed("PJOK", -1, 88, 100,
-                                    "Perhitungan denyut nadi tepat. Program latihan perlu disesuaikan dengan jadwal.")),
+                                    "Perhitungan denyut nadi tepat. Program latihan perlu disesuaikan dengan jadwal."),
+                            new EvaluationSeed("Bahasa Indonesia", 0, 90, 100,
+                                    "Teks eksplanasi runtut dan kalimat penjelasnya mendukung gagasan utama.")),
                     List.of(
                             new GoalSeed("Menguasai persamaan linear satu variabel sampai tingkat soal cerita", 30, true),
                             new GoalSeed("Menjelaskan jalur udara dari hidung sampai alveolus tanpa melihat catatan", 14, false),
-                            new GoalSeed("Menyelesaikan latihan himpunan tanpa bantuan selama satu minggu", 10, true))),
+                            new GoalSeed("Menyelesaikan latihan himpunan tanpa bantuan selama satu minggu", 10, true),
+                            new GoalSeed("Menghafal lima puluh kosakata bahasa Inggris bertema rumah", 21, false))),
             new StudentPlan("nadia@demo.test", new int[]{2, 3, 6, 7, 8, 11}, Set.of(3, 8, 11), 1,
                     new int[]{1, 3, 7},
                     List.of(
